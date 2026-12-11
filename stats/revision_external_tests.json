@@ -1,0 +1,311 @@
+{
+  "script": "run_revision_external_tests.py",
+  "n_external": 1321,
+  "unique_texts_external": 1321,
+  "ours_seed42_acc": 48.15,
+  "baseline_rows": {
+    "BERT-base-64": {
+      "acc": 36.34,
+      "stored_ext_acc": 36.34,
+      "mask_reproduces": false
+    },
+    "MacBERT-64": {
+      "acc": 32.48,
+      "stored_ext_acc": 32.48,
+      "mask_reproduces": false
+    },
+    "RoBERTa-64": {
+      "acc": 42.24,
+      "stored_ext_acc": 42.24,
+      "mask_reproduces": false
+    },
+    "ERNIE-64": {
+      "acc": 47.46,
+      "stored_ext_acc": 47.46,
+      "mask_reproduces": false
+    },
+    "MacBERT-128": {
+      "acc": 32.85,
+      "stored_ext_acc": 32.85,
+      "mask_reproduces": false
+    },
+    "RoBERTa-128": {
+      "acc": 30.73,
+      "stored_ext_acc": 30.73,
+      "mask_reproduces": false
+    },
+    "ERNIE-128": {
+      "acc": 46.48,
+      "stored_ext_acc": 46.48,
+      "mask_reproduces": false
+    },
+    "LLM-zero": {
+      "acc": 61.47,
+      "stored_ext_acc": 61.47,
+      "mask_reproduces": false
+    },
+    "LLM-few": {
+      "acc": 58.06,
+      "stored_ext_acc": 58.06,
+      "mask_reproduces": false
+    },
+    "OneClassSVM": {
+      "acc": 67.15,
+      "stored_ext_acc": 67.15,
+      "mask_reproduces": false
+    },
+    "C_v2": {
+      "acc": 64.65,
+      "stored_ext_acc": null,
+      "mask_reproduces": null
+    },
+    "C_v2+D_new": {
+      "acc": 65.86,
+      "stored_ext_acc": null,
+      "mask_reproduces": null
+    },
+    "D_new_only": {
+      "acc": 60.48,
+      "stored_ext_acc": null,
+      "mask_reproduces": null
+    }
+  },
+  "paired": {
+    "BERT-base-64": {
+      "delta_pp": 11.81,
+      "mcnemar": {
+        "chi2": 37.539,
+        "p": 8.960044928230104e-10,
+        "n10": 398,
+        "n01": 242
+      },
+      "boot_ci": [
+        8.1,
+        15.59
+      ],
+      "cluster_ci": [
+        8.18,
+        15.52
+      ],
+      "p_holm": 4.480022464115052e-09
+    },
+    "MacBERT-64": {
+      "delta_pp": 15.67,
+      "mcnemar": {
+        "chi2": 64.591,
+        "p": 8.881784197001252e-16,
+        "n10": 432,
+        "n01": 225
+      },
+      "boot_ci": [
+        12.03,
+        19.45
+      ],
+      "cluster_ci": [
+        11.96,
+        19.38
+      ],
+      "p_holm": 6.217248937900877e-15
+    },
+    "RoBERTa-64": {
+      "delta_pp": 5.9,
+      "mcnemar": {
+        "chi2": 9.235,
+        "p": 0.002374061467758426,
+        "n10": 360,
+        "n01": 282
+      },
+      "boot_ci": [
+        2.2,
+        9.69
+      ],
+      "cluster_ci": [
+        2.2,
+        9.61
+      ],
+      "p_holm": 0.007122184403275278
+    },
+    "ERNIE-64": {
+      "delta_pp": 0.68,
+      "mcnemar": {
+        "chi2": 0.101,
+        "p": 0.750886759760893,
+        "n10": 322,
+        "n01": 313
+      },
+      "boot_ci": [
+        -3.03,
+        4.39
+      ],
+      "cluster_ci": [
+        -3.03,
+        4.39
+      ],
+      "p_holm": 0.7995498378571166
+    },
+    "MacBERT-128": {
+      "delta_pp": 15.29,
+      "mcnemar": {
+        "chi2": 67.56,
+        "p": 2.220446049250313e-16,
+        "n10": 400,
+        "n01": 198
+      },
+      "boot_ci": [
+        11.73,
+        18.85
+      ],
+      "cluster_ci": [
+        11.81,
+        18.85
+      ],
+      "p_holm": 1.7763568394002505e-15
+    },
+    "RoBERTa-128": {
+      "delta_pp": 17.41,
+      "mcnemar": {
+        "chi2": 83.772,
+        "p": 0.0,
+        "n10": 428,
+        "n01": 198
+      },
+      "boot_ci": [
+        13.78,
+        20.97
+      ],
+      "cluster_ci": [
+        13.78,
+        20.97
+      ],
+      "p_holm": 0.0
+    },
+    "ERNIE-128": {
+      "delta_pp": 1.67,
+      "mcnemar": {
+        "chi2": 0.709,
+        "p": 0.3997749189285583,
+        "n10": 322,
+        "n01": 300
+      },
+      "boot_ci": [
+        -2.04,
+        5.3
+      ],
+      "cluster_ci": [
+        -1.97,
+        5.3
+      ],
+      "p_holm": 0.7995498378571166
+    },
+    "LLM-zero": {
+      "delta_pp": -13.32,
+      "mcnemar": {
+        "chi2": 46.543,
+        "p": 8.965050923848139e-12,
+        "n10": 241,
+        "n01": 417
+      },
+      "boot_ci": [
+        -17.03,
+        -9.54
+      ],
+      "cluster_ci": [
+        -17.03,
+        -9.69
+      ],
+      "p_holm": 5.3790305543088834e-11
+    },
+    "LLM-few": {
+      "delta_pp": -9.92,
+      "mcnemar": {
+        "chi2": 25.262,
+        "p": 5.005800541857397e-07,
+        "n10": 269,
+        "n01": 400
+      },
+      "boot_ci": [
+        -13.7,
+        -6.06
+      ],
+      "cluster_ci": [
+        -13.78,
+        -6.21
+      ],
+      "p_holm": 2.002320216742959e-06
+    },
+    "OneClassSVM": {
+      "delta_pp": -19.0,
+      "mcnemar": {
+        "chi2": 96.6,
+        "p": 0.0,
+        "n10": 198,
+        "n01": 449
+      },
+      "boot_ci": [
+        -22.63,
+        -15.37
+      ],
+      "cluster_ci": [
+        -22.63,
+        -15.37
+      ],
+      "p_holm": 0.0
+    },
+    "C_v2": {
+      "delta_pp": -16.5,
+      "mcnemar": {
+        "chi2": 80.909,
+        "p": 0.0,
+        "n10": 182,
+        "n01": 400
+      },
+      "boot_ci": [
+        -19.98,
+        -13.02
+      ],
+      "cluster_ci": [
+        -19.98,
+        -13.02
+      ],
+      "p_holm": 0.0
+    },
+    "C_v2+D_new": {
+      "delta_pp": -17.71,
+      "mcnemar": {
+        "chi2": 96.257,
+        "p": 0.0,
+        "n10": 165,
+        "n01": 399
+      },
+      "boot_ci": [
+        -21.12,
+        -14.23
+      ],
+      "cluster_ci": [
+        -21.12,
+        -14.31
+      ],
+      "p_holm": 0.0
+    },
+    "D_new_only": {
+      "delta_pp": -12.34,
+      "mcnemar": {
+        "chi2": 80.751,
+        "p": 0.0,
+        "n10": 81,
+        "n01": 244
+      },
+      "boot_ci": [
+        -14.99,
+        -9.69
+      ],
+      "cluster_ci": [
+        -14.91,
+        -9.77
+      ],
+      "p_holm": 0.0
+    }
+  },
+  "holm_family_size": 13,
+  "note": "All per-item arrays come from the same 5,774-item special file, so the external mask is item-paired across arms. Ours = D_new seed 42. Bootstrap resamples items; the cluster bootstrap resamples exact-duplicate texts. Holm is applied across all comparisons in this domain."
+}

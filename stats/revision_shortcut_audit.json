@@ -1,0 +1,232 @@
+{
+  "definitions": {
+    "bracket_pattern": "\\[[^\\[\\]]{1,12}\\]",
+    "neg9": [
+      "[衰]",
+      "[抓狂]",
+      "[泪]",
+      "[怒骂]",
+      "[失望]",
+      "[怒]",
+      "[悲伤]",
+      "[伤心]",
+      "[晕]"
+    ],
+    "pos10": [
+      "[哈哈]",
+      "[嘻嘻]",
+      "[偷笑]",
+      "[鼓掌]",
+      "[good]",
+      "[赞]",
+      "[爱你]",
+      "[太开心]",
+      "[笑眼]",
+      "[可爱]"
+    ],
+    "neg10": [
+      "[泪]",
+      "[抓狂]",
+      "[怒]",
+      "[衰]",
+      "[悲伤]",
+      "[汗]",
+      "[晕]",
+      "[白眼]",
+      "[吐]",
+      "[伤心]"
+    ]
+  },
+  "prevalence": {
+    "train": {
+      "n": 24000,
+      "with_token": 24000,
+      "share": 100.0,
+      "label_rate_with": 50.0,
+      "label_rate_without": NaN
+    },
+    "std": {
+      "n": 2000,
+      "with_token": 2000,
+      "share": 100.0,
+      "label_rate_with": 50.0,
+      "label_rate_without": NaN
+    },
+    "weibo": {
+      "n": 4453,
+      "with_token": 4003,
+      "share": 89.89,
+      "label_rate_with": 16.59,
+      "label_rate_without": 0.0
+    },
+    "real": {
+      "n": 4003,
+      "with_token": 4003,
+      "share": 100.0,
+      "label_rate_with": 16.59,
+      "label_rate_without": NaN
+    },
+    "synthetic": {
+      "n": 450,
+      "with_token": 0,
+      "share": 0.0,
+      "label_rate_with": null,
+      "label_rate_without": 0.0
+    },
+    "external": {
+      "n": 1321,
+      "with_token": 0,
+      "share": 0.0,
+      "label_rate_with": null,
+      "label_rate_without": 32.85
+    }
+  },
+  "vocabulary": {
+    "n_types": 506,
+    "n_tokens": 74645,
+    "top10": [
+      [
+        "[泪]",
+        12064
+      ],
+      [
+        "[哈哈]",
+        11128
+      ],
+      [
+        "[嘻嘻]",
+        5701
+      ],
+      [
+        "[抓狂]",
+        4965
+      ],
+      [
+        "[鼓掌]",
+        3557
+      ],
+      [
+        "[怒]",
+        3170
+      ],
+      [
+        "[爱你]",
+        3011
+      ],
+      [
+        "[衰]",
+        2927
+      ],
+      [
+        "[晕]",
+        2730
+      ],
+      [
+        "[偷笑]",
+        2714
+      ]
+    ]
+  },
+  "emoticon_only_lr": {
+    "vocab_size": 452,
+    "std": {
+      "n": 2000,
+      "acc": 98.2,
+      "bacc": 98.2,
+      "mf1": 98.2
+    },
+    "weibo": {
+      "n": 4453,
+      "acc": 81.45,
+      "bacc": 87.73,
+      "mf1": 74.35
+    },
+    "real": {
+      "n": 4003,
+      "acc": 90.61,
+      "bacc": 93.04,
+      "mf1": 85.71
+    },
+    "synthetic": {
+      "n": 450,
+      "acc": 0.0,
+      "bacc": 0.0,
+      "mf1": 0.0
+    },
+    "external": {
+      "n": 1321,
+      "acc": 32.85,
+      "bacc": 50.0,
+      "mf1": 24.73
+    }
+  },
+  "neg9_rule": {
+    "std": {
+      "n": 2000,
+      "acc": 98.6,
+      "bacc": 98.6,
+      "mf1": 98.6
+    },
+    "weibo": {
+      "n": 4453,
+      "acc": 89.09,
+      "bacc": 91.35,
+      "mf1": 82.66
+    },
+    "real": {
+      "n": 4003,
+      "acc": 99.1,
+      "bacc": 97.29,
+      "mf1": 98.34
+    },
+    "synthetic": {
+      "n": 450,
+      "acc": 0.0,
+      "bacc": 0.0,
+      "mf1": 0.0
+    },
+    "external": {
+      "n": 1321,
+      "acc": 32.85,
+      "bacc": 50.0,
+      "mf1": 24.73
+    }
+  },
+  "posneg_emoticon_rule": {
+    "std": {
+      "n": 2000,
+      "acc": 95.85,
+      "bacc": 95.85,
+      "mf1": 95.85
+    },
+    "weibo": {
+      "n": 4453,
+      "acc": 79.61,
+      "bacc": 85.22,
+      "mf1": 72.13
+    },
+    "real": {
+      "n": 4003,
+      "acc": 77.32,
+      "bacc": 83.69,
+      "mf1": 71.1
+    },
+    "synthetic": {
+      "n": 450,
+      "acc": 100.0,
+      "bacc": 100.0,
+      "mf1": 100.0
+    },
+    "external": {
+      "n": 1321,
+      "acc": 67.15,
+      "bacc": 50.0,
+      "mf1": 40.17
+    }
+  },
+  "position_in_special": {
+    "share_none": 30.67,
+    "share_first_ge60": 10.5,
+    "share_first_ge64": 9.56
+  }
+}

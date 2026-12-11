@@ -1,0 +1,52 @@
+{
+  "std": {
+    "D_new": {
+      "mean": 97.8,
+      "sd": 0.13,
+      "per_seed": [
+        98.05,
+        97.65,
+        97.75,
+        97.75,
+        97.8
+      ]
+    },
+    "A_base": {
+      "mean": 97.57,
+      "sd": 0.13,
+      "per_seed": [
+        97.55,
+        97.8,
+        97.4,
+        97.6,
+        97.5
+      ]
+    }
+  },
+  "gap": {
+    "real_cluster_ci": [
+      0.1,
+      1.6
+    ],
+    "all_cluster_ci": [
+      1.89,
+      4.81
+    ]
+  },
+  "clusters": {
+    "real": {
+      "n_items": 4003,
+      "n_clusters": 3967,
+      "n_singletons": 3931,
+      "max_cluster": 2,
+      "n_in_multi": 72
+    },
+    "all": {
+      "n_items": 4453,
+      "n_clusters": 4076,
+      "n_singletons": 3975,
+      "max_cluster": 25,
+      "n_in_multi": 478
+    }
+  }
+}

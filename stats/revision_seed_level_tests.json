@@ -1,0 +1,142 @@
+{
+  "script": "run_revision_seed_level_tests.py",
+  "seeds": [
+    42,
+    7,
+    2024,
+    1,
+    13
+  ],
+  "subsets": {
+    "real": {
+      "n": 4003,
+      "per_seed_gap_pp": [
+        0.85,
+        -0.65,
+        0.07,
+        0.15,
+        -0.57
+      ],
+      "mean_pp": -0.03,
+      "sd_pop_pp": 0.547,
+      "sd_sample_pp": 0.612,
+      "n_positive": 3,
+      "t": -0.11,
+      "df": 4,
+      "p_t": 0.9180259734450125,
+      "p_sign_exact": 0.9999999999999996,
+      "wilcoxon_p": 1.0,
+      "per_seed_mcnemar_p": [
+        0.0324,
+        0.1366,
+        0.9026,
+        0.7547,
+        0.1814
+      ],
+      "per_seed_mcnemar_significant_0.05": 1,
+      "p_t_holm": 0.9180259734450125
+    },
+    "template": {
+      "n": 450,
+      "per_seed_gap_pp": [
+        24.67,
+        24.0,
+        17.78,
+        27.11,
+        15.11
+      ],
+      "mean_pp": 21.733,
+      "sd_pop_pp": 4.52,
+      "sd_sample_pp": 5.054,
+      "n_positive": 5,
+      "t": 9.616,
+      "df": 4,
+      "p_t": 0.00065387176806154,
+      "p_sign_exact": 0.0625,
+      "wilcoxon_p": 0.0625,
+      "per_seed_mcnemar_p": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "per_seed_mcnemar_significant_0.05": 5,
+      "p_t_holm": 0.00196161530418462
+    },
+    "challenging": {
+      "n": 4453,
+      "per_seed_gap_pp": [
+        3.26,
+        1.84,
+        1.86,
+        2.87,
+        1.01
+      ],
+      "mean_pp": 2.169,
+      "sd_pop_pp": 0.803,
+      "sd_sample_pp": 0.898,
+      "n_positive": 5,
+      "t": 5.405,
+      "df": 4,
+      "p_t": 0.005674553563520335,
+      "p_sign_exact": 0.0625,
+      "wilcoxon_p": 0.0625,
+      "per_seed_mcnemar_p": [
+        0.0,
+        0.0,
+        0.0001,
+        0.0,
+        0.0257
+      ],
+      "per_seed_mcnemar_significant_0.05": 5,
+      "p_t_holm": 0.01134910712704067
+    },
+    "external": {
+      "n": 1321,
+      "per_seed_gap_pp": [
+        18.7,
+        22.63,
+        21.35,
+        18.4,
+        21.65
+      ],
+      "mean_pp": 20.545,
+      "sd_pop_pp": 1.689,
+      "sd_sample_pp": 1.888,
+      "n_positive": 5,
+      "t": 24.327,
+      "df": 4,
+      "p_t": 1.6939284268244972e-05,
+      "p_sign_exact": 0.0625,
+      "wilcoxon_p": 0.0625,
+      "per_seed_mcnemar_p": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "per_seed_mcnemar_significant_0.05": 5,
+      "p_t_holm": 6.775713707297989e-05
+    }
+  },
+  "A_base_means": {
+    "real": [
+      85.391,
+      0.173
+    ],
+    "template": [
+      5.378,
+      4.52
+    ],
+    "challenging": [
+      77.305,
+      0.436
+    ],
+    "external": [
+      27.116,
+      2.235
+    ]
+  }
+}
