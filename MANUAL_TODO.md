@@ -38,7 +38,8 @@ git tag -a v1.1 -m "2026-12 revision release" && git push origin v1.1
 ## 3. Put the DOI back — three places in paper 1
 
 1. `Manuscript_Revised_Anonymized.tex`, Data availability: replace
-   `10.5281/zenodo.XXXXXXX` (currently a placeholder, also flagged by the "XXX" search).
+   ~~`10.5281/zenodo.XXXXXXX`~~ done — DOI `10.5281/zenodo.25110906`, record
+   <https://zenodo.org/records/25110906>.
 2. `01_Title_Page/Title_Page.tex`, Data availability line: same replacement.
 3. `00_Cover_Letter/Cover_Letter_Neurocomputing.docx` (and its `.md`): same replacement in the
    closing paragraph.
