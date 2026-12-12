@@ -73,8 +73,23 @@ four marker lists are implemented in `code/immune_pipeline.py` and tabulated in
 `trigger_words.tsv`. The splits contain platform text: redistribution follows the platform
 terms discussed in the manuscript's Data availability statement.
 
+## Data availability
+
+Every artefact named in the manuscript's Data availability statement is in this repository and
+is mirrored on Zenodo: DOI `10.5281/zenodo.25110906`, record
+<https://zenodo.org/records/25110906>, tag `v1.1` (published 2026-12-12). This covers the split
+files in their released row order, `templates/` (the 450 generated records and the 18 patterns),
+`trigger_words.tsv`, the 220-post annotation sample with both returned sheets, all prediction
+arrays, the re-analysis scripts and their JSON outputs. The third-party Chinese irony corpus and
+the `weibo_senti_100k` corpus are not redistributed here; see the paragraph above.
+
 ## Licence and citation
 
 Code: MIT (`LICENSE`). Data, templates and annotation sheets: CC BY 4.0, subject to the
-platform terms above. A Zenodo DOI for this release is minted from the tagged GitHub release;
-the DOI string is inserted in the manuscript's Data availability statement once assigned.
+platform terms above. If you use this archive, cite the manuscript and the archived release:
+
+```
+Yan, Y., et al. Shortcut Learning in a Bio-Inspired Sentiment Pipeline: A Cue-Controlled
+Audit of Immunity-Inspired Channels. Submitted to Neurocomputing (2026).
+Archive: BruceLeeLotus/immunity-sentiment-features, v1.1, DOI 10.5281/zenodo.25110906
+```
