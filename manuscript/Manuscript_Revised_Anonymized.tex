@@ -1,0 +1,960 @@
+% ================================================================
+%  Revised manuscript, prepared after the IPM review of
+%  manuscript IPM-D-26-08448 (reject).
+%  The re-analysed numbers in Sections 3-5 are produced by the scripts in
+%  ../../实验工作区/返修_20261125/ (reanalysis.py, supplement.py,
+%  supplement_c.py, seeds.py, sensitivity.py, svm_ext.py, label_audit.py,
+%  make_figures.py). Encoder, LLM and BERT rows come from saved runs.
+% ================================================================
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=2.2cm,top=2.4cm,bottom=2.6cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\graphicspath{{figures/}{./}}
+\usepackage{amsmath,amsfonts,amssymb}
+\usepackage{bm}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{ragged2e}
+\usepackage{microtype}
+\usepackage{setspace}
+\usepackage{enumitem}
+\usepackage{pifont}
+\usepackage[font=small,labelfont=bf,skip=6pt]{caption}
+\captionsetup[table]{skip=6pt}
+\setlength{\textfloatsep}{9pt plus 2pt minus 2pt}
+\setlength{\floatsep}{9pt plus 2pt minus 2pt}
+\setlength{\intextsep}{9pt plus 2pt minus 2pt}
+\onehalfspacing
+\emergencystretch=2em
+\usepackage[hidelinks,colorlinks=false]{hyperref}
+\usepackage{xurl}
+\hypersetup{pdftitle={Shortcut Learning in a Bio-Inspired Sentiment Pipeline}}
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\IfFontExistsTF{SimSun}{\setCJKmainfont{SimSun}}{\setCJKmainfont{FandolSong}}
+\IfFontExistsTF{SimHei}{\setCJKsansfont{SimHei}}{\setCJKsansfont{FandolHei}}
+
+\setlength{\parskip}{2pt}
+\setlength{\textfloatsep}{18pt plus 4pt minus 3pt}
+\setlength{\floatsep}{16pt plus 4pt minus 3pt}
+\setlength{\intextsep}{12pt plus 3pt minus 2pt}
+\setlength{\abovecaptionskip}{6pt}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+
+\newcommand{\PX}{\mathcal{P}_X}
+\newcommand{\NX}{\mathcal{N}_X}
+\newcommand{\zh}[2]{\mbox{#1}~(\emph{#2})}
+\newenvironment{keywordsbox}{\small\noindent\textbf{Keywords:}\ }{}
+
+\begin{document}
+
+% ---------------- Title block (double-anonymized) ----------------
+\begin{center}
+{\fontsize{16}{20}\selectfont\bfseries Shortcut Learning in a Bio-Inspired Sentiment Pipeline: A Cue-Controlled Audit of Immunity-Inspired Channels}
+\end{center}
+\vspace{4pt}
+\noindent\rule{\textwidth}{0.4pt}
+
+\small\noindent\textbf{Abstract.}
+We audit a bio-inspired feature pipeline for Chinese disguised-sentiment classification and ask whether its reported advantage reflects the intended capability or properties of the evaluation set. The pipeline adds region statistics, a tolerance gate and prototype-memory affinities to a character n-gram representation, and we recompute its headline comparison from the released predictions. Four probes target mechanisms by which a benchmark can manufacture a gain: generated records, label-bearing surface cues, redundant feature families, and a skewed external set. The advantage is located in a block of synthetic templates; once the templates are removed the difference is $-0.60$ percentage points (95\% CI $-1.37$ to $+0.17$), and resampling at the level of the sentence patterns leaves the template gain intact without supporting its transfer to collected text. Bracketed emoticons carry the label: indicators of these tokens alone reach 98.20\% on the standard test, above 97.70\% for the full pipeline. On an external irony set the pipeline reaches 64.65\%, below the 67.15\% of a constant predictor, with balanced accuracy at chance. Raising the encoder limit from 64 to 128 tokens moves BERT from 81.16\% to 96.45\% on the template-free block, so much of the reported encoder deficit is truncation. We consolidate the audit into a cue-controlled protocol for bio-inspired feature channels and state what a benchmark must satisfy before such channels can be credited with a gain.
+
+\vspace{4pt}
+\begin{keywordsbox}
+shortcut learning; benchmark validity; bio-inspired feature channels; Chinese sentiment analysis; evaluation protocol; irony detection
+\end{keywordsbox}
+
+\vspace{2pt}
+\noindent\rule{\textwidth}{0.4pt}
+
+\section{Introduction}
+
+Sentiment classification of Chinese social media text is difficult when the surface polarity opposes the intended evaluation. A post may praise a product while recommending against it, or may use an ironic emoticon to invert a positive phrase. Detecting such cases requires pragmatic inference that goes beyond the polarity of individual words \cite{riloff2013,chen2024}. Benchmarks for the task are often assembled from platform data by filtering for markers that are assumed to signal the phenomenon, for example ironic emoticons, internet slang, or the co-occurrence of praise words with a negative label \cite{xiang2020ciron,wen2025fgvirony}. The construction makes the benchmark cheap to build, but it also places the marker inside the input. A classifier can then reach a high score by detecting the marker, without learning the relation between surface form and intended meaning \cite{mccoy2019,geirhos2020}.
+
+This paper examines that risk in a specific line of work. An earlier manuscript proposed an immunity-inspired feature framework for Chinese disguised-sentiment classification and reported 83.85\% accuracy on a special subset, against 76.82\% for a TF-IDF baseline and 77.81\% for BERT on the same block, the latter derived from its per-subtype accuracies. The framework borrows three concepts from artificial immune systems \cite{decastro2002,dasgupta2006}: a self/non-self partition of the lexicon into positive and negative regions, a memory of class prototypes, and a tolerance gate that suppresses weak signals. Region statistics (moments, dominance, conflict) and an escape score are appended to a character n-gram representation and passed to a gradient-boosted classifier. The review of that manuscript raised a concern that applies to the whole design: the reported gain might come from the evaluation set rather than from the features. We treat the concern as an empirical question.
+
+Work on Chinese irony is not a substitute for the labels used here. CIRON and related benchmarks provide post-level irony labels, FGVIrony distinguishes six verbal-irony subtypes and includes a non-ironic category, and neural classifiers are trained on those labels \cite{xiang2020ciron,wen2025fgvirony,dong2022irony}. In those datasets irony is the category being annotated. In this paper the sentiment label is the category, and the irony subtype is a filter over negative-labelled posts that contain a marker from a fixed list. A post can be marker-positive without a reader judging it ironic, and an ironic post without a listed marker falls outside the subtype. The two constructions therefore answer different questions: an irony benchmark measures whether a model recovers a human judgment, while our subtypes measure whether a model recovers the marker that defined the subset.
+
+Two lines of work predict the failure this audit observes. Shortcut learning shows that a classifier can fit a cue that is correlated with the label rather than the relation the benchmark intends \cite{mccoy2019,geirhos2020}, and work on self-reported sarcasm and marker-bearing corpora shows that hashtags and emoticons can carry the label \cite{riloff2013,chen2024}. Sentiment surveys, lightweight monitoring pipelines and Chinese encoder studies supply the representation side \cite{rodriguez2023,wankhade2022,ramavath2025lwgbm,zhang2022,acheampong2021,gupta2024,vasy2018,sun2021chinesebert}, Weibo resources supply the platform-specific text and lexicons \cite{li2021weibo,xu2021lexicon}, and multi-task and knowledge-base designs illustrate what interpretable Chinese sentiment models have attempted \cite{quan2023}; class imbalance has been handled by resampling or modified nearest-neighbour rules \cite{taskiran2025oversample,ji2022unbalanced}. Our probes separate the mechanisms. Removing the synthetic template block tests whether the gain survives without generated surface; stripping bracketed tokens tests whether the label-bearing cue is doing the work; replacing the block with five region counts tests whether the immunity features add anything beyond the same regional evidence; and the external set tests whether the result transfers to labels that were not built from markers. None of the probes alone establishes that the model understands irony.
+
+Artificial immune systems supply the vocabulary audited here: clonal selection \cite{decastrozuben2002}, immune feature selection \cite{wang2020aisfs}, dendritic-cell anomaly detection \cite{limon2021dca} and cyber-immune frameworks \cite{bejoy2022cyberimmune}. Feature ranking by distributional or information criteria is standard \cite{xue2009distributional,sun2023fishermi}, and gradient-boosted trees remain a strong tabular learner \cite{chen2016}. We keep this background because it explains where the 17 candidates come from, not because the audit supports the mapping.
+
+We do not propose a new detector here. We take the released pipeline, the released splits and the released predictions, recompute the headline result from those predictions, and decompose the gain by record type. The decomposition uses four probes: removal of the synthetic records, removal of emoticons, replacement of the region moments by plain region counts, and evaluation on an external irony set. Each probe targets one mechanism that could produce an apparent gain without a corresponding gain in the intended capability.
+
+The results are negative for the framework and informative for the benchmark. The 83.85\% figure is reproduced exactly. Of the 313 net additional correct predictions over the baseline, 337 come from the 450 synthetic template records and the remaining 4,003 records contribute $-24$. Without the templates the difference is $-0.60$ points (95\% CI $-1.37$ to $+0.17$; McNemar $p=0.144$), so the interval excludes gains above 0.17 points; the design had 80\% power to detect a difference of 1.10 points, and the data cannot establish equivalence. The immunity model is 1.18 points above a constant negative predictor. The immunity block is also not doing what its name suggests: mutual-information selection retains 12 of the 17 features and excludes all four memory affinities and the raw tolerance gate, so the evaluated model contains no memory channel; the gate survives only as a multiplier inside the gated escape score. The escape score, which the framework presents as its central construct, equals zero whenever either region is absent and falls with the number of region terms present; on irony against ordinary negatives it discriminates less well than a raw term count (AUC 0.548 against 0.691).
+
+The corpus adds two further artefacts. All 24,000 training posts and all 2,000 standard-test posts contain at least one bracketed token, and a classifier on 452 bracketed-token indicators reaches 98.20\% on the standard test, which is above the 97.55\% of the full TF-IDF pipeline and above the 93.70\% of BERT. Nine negative emoticons occur in every negative training post, and all 11,600 training posts without any of them are positive. Removing bracketed tokens costs the baseline 27.25 points. The weibo block of the special subset is defined by the same kind of surface markers, so its subtypes are selected by the cues that the models are then asked to detect.
+
+We report these findings as a controlled audit and draw two conclusions. For the specific framework, the reported advantage does not survive the removal of the synthetic records; removing emoticons changes the absolute level but not the sign of the difference, and the feature block that remains scores 0.35 points below five region-term counts in this run. For the wider literature, marker-defined subtypes and emoticon-bearing corpora cannot support claims about pragmatic understanding, and evaluations of immunity-inspired or other cognitively motivated features need template-free, cue-controlled test sets with both classes present in the external data.
+
+The contributions are:
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt,topsep=2pt]
+\item A re-analysis of the earlier version of this work from its released artefacts, followed by a template-free re-evaluation that reduces the reported advantage from $+7.03$ to $-0.60$ percentage points, with a pattern-level bootstrap interval for the template block.
+\item A quantitative audit of the corpus: bracketed-token prevalence, token-only classification, token removal, duplicate and overlap counts, length statistics in characters and BERT tokens, and a linear probe showing that a 128-token BERT [CLS] vector makes the bracketed cue linearly available.
+\item A structural analysis of the immunity block: which features mutual-information selection retains, why the escape score is degenerate on the motivating case, and how its discriminative power compares with plain counts.
+\item A corrected reporting of encoder baselines, cost and seed variation, together with the conditions that a benchmark must meet for this class of features to be testable.
+\end{enumerate}
+
+Section~\ref{sec:framework}, especially Section~\ref{sec:actual}, describes the framework as implemented. Section~\ref{sec:data} describes the corpus and the protocol. Section~\ref{sec:results} reports the re-evaluation. Section~\ref{sec:protocol} consolidates the audit into a protocol for bio-inspired feature channels, and Section~\ref{sec:discussion} discusses consequences and limitations.
+
+\section{The framework under re-evaluation}\label{sec:framework}
+
+\subsection{Representation and region statistics}
+
+Each post is represented by a character n-gram TF-IDF vector with $n\in\{1,2,3\}$, computed within word boundaries (scikit-learn analyzer \texttt{char\_wb}), a vocabulary capped at 20,000 features, minimum document frequency 3 and sublinear term frequency. A truncated SVD with 300 components gives the dense base representation $F^{\mathrm{base}}\in\mathbb{R}^{300}$, which is the input to the baseline classifier.
+
+The immunity block is built from a polarity partition of the vocabulary. A logistic regression is fitted on the same TF-IDF matrix, and the coefficient $w_j$ of every n-gram is converted to a $z$-score across the vocabulary. N-grams with $z>1.5$ form the positive region $\mathcal{P}$ (156 units in the released model) and n-grams with $z<-1.5$ form the negative region $\mathcal{N}$ (202 units). For a post $X$, let $\PX$ and $\NX$ be the sets of region units that occur in $X$, with sizes $p_X=|\PX|$ and $n_X=|\NX|$.
+
+Four moments are computed over the TF-IDF values $v_j$ of the units present, separately for each region. With $\mu_r$ the unstandardised mean over $R_X$,
+\begin{equation}
+\sigma^2_r=\frac{1}{|R_X|}\sum_{j\in R_X}(v_j-\mu_r)^2,\qquad
+\gamma_r=\frac{1}{|R_X|}\sum_{j\in R_X}\left(\frac{v_j-\mu_r}{\sigma_r}\right)^3,\qquad
+\kappa_r=\frac{1}{|R_X|}\sum_{j\in R_X}\left(\frac{v_j-\mu_r}{\sigma_r}\right)^4-3,
+\end{equation}
+with $\gamma_r=\kappa_r=0$ when $\sigma_r=0$, and with all three shape terms set to zero when $|R_X|\le 1$. The implementation returns the mean, the unstandardised population variance, the skewness $\gamma$ and the excess kurtosis $\kappa$ for each region, giving eight values. The variance is therefore not a standardised moment, and $\kappa$ carries the $-3$ offset of excess kurtosis. Three derived scalars follow: dominance $\delta_X=\mu_{\mathcal{P}}-\mu_{\mathcal{N}}$, conflict $\phi_X=\min(\mu_{\mathcal{P}},\mu_{\mathcal{N}})$ and the escape score
+\begin{equation}\label{eq:escape}
+e_X=\phi_X\left(1+|\kappa_{\mathcal{P}}|+|\kappa_{\mathcal{N}}|\right).
+\end{equation}
+
+\subsection{Tolerance gate and memory affinities}
+
+The tolerance gate is a logistic function of the total within-region variance relative to the median of the training set,
+\begin{equation}
+g_X=\sigma\!\left(\frac{\sigma^2_{\mathcal{P}}(X)+\sigma^2_{\mathcal{N}}(X)}{\tilde s^2}-1\right),
+\end{equation}
+and the gated escape score is $e^{\star}_X=e_X\,g_X$. The memory component stores 20 prototypes per class, sampled from the SVD space and shrunk toward the class mean by $\beta=0.3$. Four affinity features are computed from the minimum and mean Euclidean distances between $F^{\mathrm{base}}$ and each class prototype set, transformed as $1/(1+d)$ so that larger values mean closer. The full block therefore has 17 dimensions.
+
+\subsection{What the evaluated model actually contains}
+
+\label{sec:actual}
+Figure~\ref{fig:pipeline}c shows the path that the released code executes. Mutual information is computed on the 17 candidate features alone, after the candidate block is standardised, and the top 12 are retained; the retained features are then concatenated with all 300 dimensions of $F^{\mathrm{base}}$, so the classifier receives 312 inputs, not 317. The retained indices in the released model, in mutual-information order, are $\kappa_{\mathcal{P}}$, $\gamma_{\mathcal{P}}$, $\sigma^2_{\mathcal{P}}$, $\delta_X$, $\kappa_{\mathcal{N}}$, $\phi_X$, $\gamma_{\mathcal{N}}$, $\mu_{\mathcal{P}}$, $e_X$, $e^{\star}_X$, $\mu_{\mathcal{N}}$ and $\sigma^2_{\mathcal{N}}$. The four memory affinities are not retained. The raw gate is not retained as a separate input either, but $e^{\star}_X=e_Xg_X$ is, so the gate value reaches the classifier inside that product. The evaluated model therefore has no memory channel, and its tolerance mechanism is reduced to one multiplier rather than absent. From the retained list we can establish the input path, and we tested whether the product term adds predictive value beyond $e_X$ alone in Section~\ref{sec:gate_contrast}: the mean paired difference is $+0.33$ points ($p=0.085$; four of five seeds favour the product), which is inconclusive. This matters for interpretation, because the framework is described in terms of immune memory and tolerance, while the evaluated classifier has neither as an independent component. We describe the model as it is throughout the rest of the paper and report the mismatch as a finding in Section~\ref{sec:results}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/fig_protocol_flow.pdf}
+\caption{Feature channels in a bio-inspired sentiment pipeline. (a) The generic path that such a proposal follows: a representation is built, candidate channels are added to it, selection keeps a subset, and a learner decides. (b) The four probes of this paper attach at the stages where a benchmark can manufacture a gain. (c) The pipeline audited here: 17 candidate channels are built from the polarity regions, mutual information retains 12, and the four memory affinities and the raw gate never reach the classifier as separate inputs, so the learner sees 300 SVD components plus 12 channel values.}
+\label{fig:pipeline}
+\end{figure}
+
+\section{Data and evaluation protocol}\label{sec:data}
+
+\subsection{Corpus}
+
+The experiments use the \texttt{weibo\_senti\_100k} collection, a publicly distributed set of 119,988 Chinese microblog posts with binary sentiment labels and roughly balanced classes \cite{weibosenti}. The original manuscript did not name the corpus; we name it here. Posts shorter than four characters are removed. From the remaining pool, 24,000 posts form the training set (12,000 per class), 2,000 form the standard test set (1,000 per class), and the special subset is drawn from the remaining pool. Because the source contains duplicate texts, 59 special texts also occur in training and 8 standard-test texts occur in training; we quantify all overlaps below.
+
+The corpus is distributed with Sina Weibo bracketed tokens such as \zh{\texttt{[哈哈]}}{laughing} and \zh{\texttt{[泪]}}{tears} retained in the text. All 24,000 training posts and all 2,000 standard-test posts contain at least one such token. The bracketed vocabulary contains 506 types across the three splits, of which 51 contain undecodable characters and 19 are platform labels such as \zh{\texttt{[转发]}}{repost} and \zh{\texttt{[图片]}}{image}; we therefore call them bracketed tokens rather than emoticons. We treat them as part of the input, as the original pipeline did, and we also run a token-free variant in Section~\ref{sec:emoticon}.
+
+The distributed labels are almost separable by a subset of these tokens. A rule that assigns the negative class to any post containing at least one of nine negative emoticons (\zh{\texttt{[衰]}}{wilted}, \zh{\texttt{[抓狂]}}{going crazy}, \zh{\texttt{[泪]}}{tears}, \zh{\texttt{[怒骂]}}{angry curse}, \zh{\texttt{[失望]}}{disappointed}, \zh{\texttt{[怒]}}{angry}, \zh{\texttt{[悲伤]}}{sad}, \zh{\texttt{[伤心]}}{heartbroken}, \zh{\texttt{[晕]}}{dizzy}) reproduces 98.33\% of the 24,000 training labels and 98.60\% of the 2,000 standard-test labels. All 12,000 negative training posts contain at least one of these tokens, and all 11,600 posts that contain none are positive. The same rule agrees with 89.09\% of the weibo block; on the external block it fires on none of the 1,321 posts, so it agrees only with the 434 positive labels (32.85\%). The external labels come from a different construction. We did not obtain documentation of how the distributed labels were built, so we report this as an empirical property of the distributed labels, not as a documented provenance. It is consistent with emoticon-derived labelling.
+
+\subsection{Task and labels}
+
+The task is binary sentiment classification. Each record carries the sentiment label released with its source: 0 for negative and 1 for positive. The subtype is not an independent annotation. It is assigned by combining that sentiment label with a lexical rule: a negative-labelled post containing an irony marker becomes \emph{irony}; a negative post with at least three occurrences of a surface-positive word or emoticon becomes \emph{pos\_surface}; the two netslang subtypes apply the same construction to internet slang; positive-labelled posts with an irony marker become \emph{irony\_pos}. The marker is an inclusion criterion, not evidence that a human reader judged the post ironic. The phenomenon the paper is about, a positive surface that conveys a negative evaluation, needs a reader's judgment; two independent annotators labelled a 220-post stratified sample using the codebook, without seeing the source labels or subtype assignments (Appendix~\ref{app:annotation}). Agreement is $\kappa=0.636$ for the three-way irony decision and $\kappa=0.589$ for sentiment; the full 4,003-record block was not re-annotated.
+
+The figure of 83.85\% is the accuracy of the released model in predicting the sentiment label on the 4,453 weibo records, which include the 450 synthetic templates. It is not an accuracy for detecting irony. For example, \zh{\texttt{[微笑]}}{smile} and \zh{呵呵}{hehe} are on the irony list, so a negative-labelled post containing either is assigned to \emph{irony} regardless of how a reader would take it. The complete lists, with glosses, are given in Appendix~\ref{app:lexicon}.
+
+\subsection{Standard split and special subset}
+
+The special subset has 5,774 records in two blocks (Table~\ref{tab:data}). The first block contains 4,453 weibo records assigned to six subtypes by lexical rules. The \emph{irony} subtype contains negative-labelled posts with at least one ironic marker; \emph{netslang} and \emph{netslang\_pos} use a list of internet-slang expressions; \emph{pos\_surface} contains negative-labelled posts with at least three occurrences of a surface-positive word or emoticon; \emph{irony\_pos} contains positive-labelled posts with an ironic marker. The complete lists are in Appendix~\ref{app:lexicon}. The second block contains 1,321 records from an external Chinese irony dataset \cite{yimeng}, split into 887 negative and 434 positive posts. The labels come with the released dataset; we did not re-annotate them, and no inter-annotator agreement is available for this block.
+
+Two properties of this construction are relevant to the analysis. The subtypes are defined by the presence of markers in the text, so the label of a record is correlated with the very tokens that a classifier can read. The external block is the only part of the evaluation in which the labels do not come from the weibo sentiment label plus a marker filter. It is also the only part with a different label construction, but it is not balanced: it contains 887 negative and 434 positive posts, so the majority-class rate is 67.15\%.
+
+
+
+\subsection{Synthetic templates}
+
+The 450 \emph{synthetic\_irony} records were produced by filling 18 hand-written sentence patterns with sentiment phrases, 25 records per pattern. They were introduced to give the evaluation a controlled ironic contrast, but they are not independent observations. A pattern is a fixed string skeleton, so the 25 copies of a pattern differ only in the filler phrases, and the classifier can separate them from weibo posts by surface form alone. Because 450 of the 4,453 weibo records are templates, one tenth of the headline evaluation consists of generated text, and all of it carries the negative label. We report every result both with and without this block and treat the template-free figure as the primary measurement.
+
+The special and standard evaluations are not strictly disjoint from training: 59 weibo records and 8 standard-test posts also occur in training, and normalising by removing bracketed tokens raises these overlaps to 90 and 36. Text length matters for the encoder baselines: 41.72\% of training posts exceed 64 characters and 9.54\% exceed 128 BERT tokens, so a 64-token limit truncates part of the input. Appendix~\ref{app:extra} gives the full duplicate, overlap and length statistics.
+
+\subsection{Metrics and tests}
+
+We report accuracy, balanced accuracy and macro-F1, and we report confusion counts because accuracy alone hides the direction of errors on an imbalanced subset. Because the six weibo subtypes differ in size and difficulty, we also report accuracy per subtype with the number of records. Comparisons between two classifiers on the same records use the McNemar test with continuity correction; we also report the paired difference with a 95\% confidence interval and the smallest difference detectable at 80\% power. A non-significant difference is not treated as evidence of equivalence. The four probes were specified after the review of the earlier version of this work; the analysis is exploratory, and we apply Holm correction across the four probe tests and report raw and adjusted $p$-values (Table~\ref{tab:probes}). The 450 synthetic templates instantiate 18 sentence patterns with 25 copies each, so they are not independent observations. We recover the pattern of each record by string matching, treat the patterns as clusters, and report the template block with a cluster bootstrap interval and a cluster-level sign-flip permutation test; record-level counts for that block are descriptive. A constant predictor that assigns the majority class is included wherever the class balance is skewed; on the 4,003 template-free weibo records the majority class is negative, so the constant predictor is an all-negative rule. This baseline was absent from the original manuscript and is included here because it bounds what a skewed evaluation can reward.
+
+\subsection{Implementation}\label{sec:implementation}
+
+The CPU re-analysis uses Python 3.11.14 and scikit-learn 1.9.1 on an Intel Core i7-14650HX CPU. The encoder baselines of Table~\ref{tab:standard} were trained earlier on an NVIDIA GeForce RTX 4060 Laptop GPU with 8 GB of memory; we reuse their saved 64-token predictions and runtimes rather than retraining each variant, and three of them, MacBERT, RoBERTa-wwm and ERNIE-3.0, were additionally retrained at 128 tokens in this revision under the same three-epoch recipe (Appendix~\ref{app:major7}). The revision environment additionally provides PyTorch 2.5.1 (CUDA 12.1) and Transformers 4.46.3, used for those 128-token runs, for the matched three-seed BERT runs at 64 and 128 tokens in Appendix~\ref{app:major7}, and for the irony-specific baselines there. The baseline classifier is histogram-based gradient boosting with 300 iterations and learning rate 0.1, and an L2 linear SVM with $C=1$ is used as a second learner. The data splits, the random seed (42), the feature definitions and the model hyperparameters are those of the released code. The choice of learner is inherited from the released code and was not re-selected on the test subset. Every re-analysed number in Section~\ref{sec:results} is produced by the scripts listed in Appendix~\ref{app:repro}; the encoder, language-model and one-class rows come from the saved runs described there.
+
+\section{Results}\label{sec:results}
+
+\subsection{The standard split and the bracketed-token ceiling}
+
+On the standard test set the baseline reaches 97.55\% and the full immunity model 97.70\% (Table~\ref{tab:standard}). The four Chinese encoder baselines reach 93.55\% to 94.05\%, and BERT-base is at 93.70\%; these rows come from three-epoch, 64-token training runs. Retraining MacBERT, RoBERTa-wwm and ERNIE-3.0 at 128 tokens with the same recipe raises them to 97.60\%--97.93\% (three-seed means); BERT, in the one-epoch configuration of Table~\ref{tab:tokenlimit}, reaches 98.00\% $\pm$ 0.09. That one-epoch run uses a different configuration from the three-epoch BERT row of Table~\ref{tab:standard}. Appendix~\ref{app:major7} also evaluates BERT after selecting its learning rate on a validation split. The zero-shot and four-shot language-model baselines are lower, at 86.35\% and 83.90\%. Both use Qwen2.5-1.5B-Instruct in fp16 with greedy decoding, a Chinese system prompt, a maximum of 512 input tokens and six new tokens. The four-shot condition uses four hand-written demonstrations (two positive, two negative) that do not occur in any split; outputs are parsed from the first occurrence of \zh{正面}{positive} or \zh{负面}{negative} in the first generated line. No output was unparseable, so the fallback mapping to the negative class was never used. A repeat of the zero-shot run moved accuracy by at most 0.08 points on the three evaluation blocks, and a rerun of the four-shot template moved standard-test accuracy by 0.10 points (83.90 to 84.00); the values in Table~\ref{tab:standard} are single runs. Section~\ref{sec:external} reports a sensitivity check over three zero-shot and three four-shot prompt templates.
+
+These values are close to a ceiling, and the ceiling is set by bracketed tokens. A logistic regression trained on the 452 bracketed token types present in the training split, as binary indicators, with no word features at all, reaches 98.20\% on the same test set. A rule using nine negative emoticons alone reproduces 98.60\% of its labels. The full pipeline, with 20,000 character n-grams and 300 SVD components, does not exceed either. The standard split therefore measures the presence of bracketed tokens more than it measures sentiment composition.
+
+
+
+\subsection{The weibo block before and after template removal}
+
+The comparison reported in the earlier version of this work is reproduced exactly: 76.82\% for the baseline and 83.85\% for the immunity model on the 4,453 weibo records, a difference of 7.03 points (Figure~\ref{fig:main}). On the same records the all-negative constant predictor reaches 85.09\%, above the immunity model, because 85.09\% of the block is negative. Removing the 450 synthetic records changes the picture. On the remaining 4,003 records the baseline reaches 85.19\% and the immunity model 84.59\% (McNemar $\chi^2=2.13$, $p=0.144$; 136 records are correct only for the baseline and 112 only for the immunity model). The difference is $-0.60$ points, with a 95\% paired confidence interval of $-1.37$ to $+0.17$ and a minimum detectable difference of 1.10 points at 80\% power. The immunity model is 24 records behind the baseline and 47 records ahead of the all-negative constant predictor, which scores 83.41\%.
+
+Removing exact duplicates and every record whose text also occurs in training or the standard test leaves 3,903 records. On this mask the baseline reaches 86.68\% accuracy, 91.40\% balanced accuracy and 81.11 macro-F1, the immunity model 86.22\%, 91.19\% and 80.61, and the all-negative rule 83.55\%, 50.00\% and 45.52. The two models disagree on 130 records that only the baseline classifies correctly and 112 that only the immunity model classifies correctly; the difference is $-0.46$ points (95\% CI $-1.24$ to $+0.32$; McNemar $\chi^2=1.19$, $p=0.274$). Matching after stripping bracketed tokens leaves 3,869 records, on which the baseline reaches 86.79\% (91.46 balanced, 81.29 macro-F1), the immunity model 86.28\% (91.21, 80.73) and the constant rule 83.46\% (50.00, 45.49); the disagreement is 129 against 109, and the difference is $-0.52$ points (95\% CI $-1.30$ to $+0.26$; $p=0.218$). The sign and the non-significance are unchanged, so the conclusion does not depend on the duplicated or overlapping records.
+
+The immunity model classifies 348 of the 450 templates correctly and the baseline 11, a difference of 337 records. Across the two template-inclusive and template-exclusive conditions the net difference is 313 records, so the non-template records contribute $-24$. Almost the whole reported gain is located in the tenth of the evaluation that consists of generated text. The linear SVM does not show the same pattern: it reaches 72.65\% for the baseline and 72.49\% for the immunity model with templates, but 79.72\% against 80.01\% without them ($p=0.346$), so the template-free difference is positive and non-significant rather than negative. The template block therefore explains the gain of the gradient-boosted comparison, not every difference between the two learners.
+
+\begin{table}[t]
+\centering
+\caption{The weibo block with and without the 450 synthetic templates, in percent. $\Delta$ is the immunity model minus the baseline in percentage points. The interval for the template block is a cluster bootstrap over the 18 sentence patterns (20{,}000 resamples); the interval for the collected records is the paired record-level interval. The constant predictor assigns the majority class of each block, which on the all-negative template block is the negative class.}
+\label{tab:templates}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrl}
+\toprule
+Block & $n$ & Base & Immunity & Constant & $\Delta$ & 95\% CI \\
+\midrule
+Weibo block, all records & 4{,}453 & 76.82 & 83.85 & 85.09 & $+7.03$ & -- \\
+\quad synthetic templates & 450 & 2.44 & 77.33 & 100.00 & $+74.89$ & 54.4 to 92.2 \\
+\quad collected records & 4{,}003 & 85.19 & 84.59 & 83.41 & $-0.60$ & $-1.37$ to $+0.17$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+
+
+Table~\ref{tab:cases} connects the three cases to the totals. Case~1 is one of the 450 templates: the immunity model recovers a record that the baseline misses, and across the block it is correct on 348 records against 11 for the baseline, a difference of 337. Cases~2 and 3 are two of the 4,003 template-free records that move in opposite directions; across that block the baseline is correct on 136 records that only it classifies correctly and the immunity model on 112, a net of $-24$ for the immunity model. The cases illustrate the three conditions behind the totals; they do not estimate how often each condition occurs and are not offered as an explanation of either model's predictions.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.60\textwidth]{fig_main.pdf}
+\caption{Accuracy on the weibo block of the special subset, with and without the 450 synthetic template records. The advantage appears only when the templates are included; on the remaining records the difference is $-0.60$ points (95\% CI $-1.37$ to $+0.17$). BERT values are derived from its per-subtype accuracies and are not directly comparable at the record level.}
+\label{fig:main}
+\end{figure}
+
+A second observation concerns the direction of the errors. On the 4,453 records the immunity model reduces false positives from 1,012 to 696 and raises false negatives from 20 to 23 (Figure~\ref{fig:confusion}). The 316 records it recovers are negative posts that the baseline called positive. On the 4,003 template-free records the same model produces 594 false positives against 573 for the baseline and 23 false negatives against 20, so the small net loss comes from over-predicting the positive class. The model does not become better at reading disguised negativity; it shifts the decision boundary toward the negative class, which helps on a subset that is 85\% negative.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.50\textwidth]{fig_confusion.pdf}
+\caption{Confusion counts on the weibo block. With templates (a, b; $n=4,453$), the immunity model converts 316 false positives into true negatives at the cost of 3 additional false negatives. Without templates (c, d; $n=4,003$), it adds 21 false positives and 3 false negatives.}
+\label{fig:confusion}
+\end{figure}
+
+Appendix~\ref{app:extra} gives accuracy by subtype (Table~\ref{tab:subtype}). The immunity model raises \emph{sarcasm\_neg} from 1.01\% to 93.69\% and \emph{synthetic\_irony} from 2.44\% to 77.33\%, and it collapses \emph{sarcasm\_pos} from 87.56\% to 5.30\%, while the marker-defined weibo subtypes move by less than 1.3 points in either direction. The pattern is a shift of the decision boundary toward the negative class on blocks that contain only one class, not an improvement in discrimination.
+
+The escape score is structurally zero whenever either region is empty, and the case it is designed for is a post with no negative cue. In this corpus 99.36\% of posts contain at least one negative-region unit, so that case is a 0.64\% edge case, and 13.58\% of special records have a zero escape score mainly because the positive region is empty. The kurtosis factor falls from 2.000 at two region terms to 0.916 at six, so it re-encodes the term count. Against ordinary negatives the score reaches AUC 0.548, against 0.691 for the plain positive-region count and 0.684 for the negative-region count; Appendix~\ref{app:extra} reports the distribution and the full set of contrasts.
+
+\subsection{Region moments and region counts}
+
+If the immunity block mainly encodes term counts, then five count features should perform like the block. We test this by replacing the 12 selected immunity features with $p_X$, $n_X$, $p_X-n_X$, $\min(p_X,n_X)$ and $p_X/(p_X+n_X)$, standardised and concatenated with the same 300 SVD components, and we now train each model under the same five classifier seeds (42, 7, 2024, 123 and 999) instead of a single run. Over those seeds the count model reaches 84.83\% $\pm$ 0.36 on the 4,003 template-free records and the 12-feature block 84.56\% $\pm$ 0.47, while the 300-component baseline reaches 85.30\% $\pm$ 0.22 (Table~\ref{tab:features}). The paired difference is $+0.27$ points (SD 0.26; 95\% CI $-0.04$ to $+0.59$; paired $t(4)=2.40$, raw $p=0.074$, Holm-adjusted $p=0.149$), and four of the five seeds favour the counts. The two summaries are therefore close, the counts do not establish equivalence, and the moments add nothing that is detectable at this sample size. On the 4,453-record block the count model reaches 85.22\% against 83.85\% for the earlier model, and on the standard test the three variants lie within 0.3 points of each other.
+
+\begin{table}[t]
+\centering
+\caption{The retained immunity block against the two simpler summaries, mean $\pm$ standard deviation over the five classifier seeds (42, 7, 2024, 123, 999), in percent. The gate-off row sets $g_X\equiv1$ in the block and re-runs the mutual-information selection. The 4,003-record block excludes the 450 synthetic templates.}
+\label{tab:features}
+\small
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrr}
+\toprule
+Feature set & Weibo, templates removed & Standard test \\
+\midrule
+300-component SVD base & 85.30 $\pm$ 0.22 & 97.52 $\pm$ 0.26 \\
+Immunity, 12 retained features & 84.56 $\pm$ 0.47 & 97.73 $\pm$ 0.10 \\
+Immunity, 12 features, gate off & 84.23 $\pm$ 0.56 & 97.70 $\pm$ 0.06 \\
+Five region counts & 84.83 $\pm$ 0.36 & 96.87 $\pm$ 0.20 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{Feature selection excludes the memory affinities but retains the gated escape score}\label{sec:gate_contrast}
+
+Mutual-information selection keeps 12 of the 17 features. The retained set is the eight region moments, dominance, conflict, the escape score and the gated escape score. The four affinity features are ranked below the cut, and the raw tolerance gate is not retained as a separate input. The model therefore has no memory channel. Because $e^{\star}_X=e_Xg_X$ is retained, the gate value does reach the classifier inside that product: the tolerance channel is reduced to one multiplier, not removed. What the selection fixes is the input path. To test whether the product adds predictive value, we switched the gate off in the block ($g_X\equiv1$, so that $e_Xg_X$ collapses to $e_X$), rebuilt the mutual-information selection and retrained the same boosted tree over five seeds. On the 4,003 template-free records the gated form reaches 84.56\% $\pm$ 0.48 and the gate-off form 84.23\% $\pm$ 0.56, a mean paired difference of $+0.33$ points (paired $t$ test $p=0.085$; McNemar $p=0.038$ at seed 42 and 0.32--0.58 at the other seeds; four of the five seeds favour the gated form). On the 2,000-record standard test the variants are indistinguishable (97.73\% against 97.70\%, $p=0.78$). The point estimate favours the product, but it is about a third of a point and does not hold across seeds. The earlier description of the framework does not say this, and a reader would reasonably assume that memory affinities and tolerance were separate components of the classifier. They were not. Whatever the merits of immune memory as a design idea, this evaluation does not test it.
+
+Table~\ref{tab:ablation} reports a leave-one-out ablation of the 12 retained features. With the mutual-information selection held fixed and the same GBDT retrained over five seeds, the full block reaches 84.56\% $\pm$ 0.48 on the 4,003 template-free records, while the 300-SVD base reaches 85.30\% $\pm$ 0.22 (five-seed means; the single-run values are 84.59\% and 85.19\%). The largest single-feature drop is 0.48 points when the positive-region variance is removed ($p=0.066$); removing dominance improves accuracy by 0.55 points ($p=0.024$), and removing all 12 features improves it by 0.74 points ($p=0.041$). Removing the gated escape feature alone lowers accuracy by 0.33 points ($p=0.085$), the same magnitude as the gate-off contrast above. No single retained feature accounts for the block's net behaviour. The deterministic linear SVM shows the opposite sign for the full block (80.01\% against 79.72\% for the base), and no single removal changes its accuracy by more than 0.28 points. The effects are therefore small and learner-dependent, consistent with the gate contrast above and with the count-substitution result in Section~4.5.
+
+\subsection{Bracketed tokens and the corpus}\label{sec:emoticon}
+
+Stripping all bracketed tokens from every split, and retaining the same records, labels and pipeline, reduces the baseline on the standard test from 97.55\% to 70.30\% and the immunity model from 97.70\% to 70.65\% (Figure~\ref{fig:emoticon}, Table~\ref{tab:emoticon}). On the 4,003 template-free weibo records the baseline falls from 85.19\% to 63.63\% and the immunity model from 84.59\% to 58.83\%. On the external block, which contains no bracketed token in the first place, retraining moves the baseline from 29.45\% to 44.13\% and the immunity model from 64.65\% to 44.21\%, so both converge to about 44\%; the external column therefore measures a consequence of retraining rather than the removal of a cue. Under token removal the immunity model is 4.80 points below the baseline, and both models fall well below the 83.41\% all-negative constant on the same records. This is a retraining comparison, not a fixed-model ablation: the vocabulary, the SVD and the polarity regions are rebuilt, so the drop mixes the removal of the cue with retraining. It measures what a pipeline trained without bracketed tokens achieves, and it shows that the absolute score depends on those tokens. It does not by itself isolate their contribution to the relative difference between the two models.
+
+The encoder representation carries the same cue. We fine-tuned bert-base-chinese on the 24,000 training posts at a 128-token limit for one epoch (seed 42), which gives 97.95\% on the standard test and 96.55\% on the template-free block, in line with the matched runs of Table~\ref{tab:tokenlimit}, and we froze the [CLS] vector of the fitted model. A linear probe fitted on the 2{,}000 standard-test vectors to predict whether a post contains one of the nine negative emoticons reaches 97.28\% accuracy, 98.32\% balanced accuracy and AUC 0.993 on the 4{,}003 template-free records, where the cue occurs in 84.31\% of posts. Fitted on the training block instead and evaluated by five-fold cross-validation, the same target is recovered at 99.54\%, and a probe fitted on the training block reaches 98.95\% on the standard test. A second probe, fitted within the weibo block to predict whether a post contains any bracketed token at all, is perfect in five-fold cross-validation (4{,}453 records, 89.89\% positive). The pooled representation of the encoder therefore makes the surface cue linearly available, so a high score on this corpus does not require the model to represent the relation between surface polarity and intended evaluation. The probe is a diagnostic of the representation, not a detector, and it does not by itself show that the encoder ignores meaning.
+
+All four encoders used a 64-token limit in Table~\ref{tab:standard}. Measured with the BERT-base-chinese tokenizer, 37.74\% of training posts and 36.95\% of standard-test posts exceed 64 tokens, and 9.54\% and 10.30\% exceed 128 (Section~\ref{sec:data}). Across training posts the first bracketed token is usually early: the median position is character 18, and only 11.72\% place it at character 64 or later. Appendix~\ref{app:major7} retrains BERT at 64 and at 128 tokens under an identical budget (Table~\ref{tab:tokenlimit}) and retrains the other three encoders at 128 tokens (Table~\ref{tab:encoder128}). Raising the limit moves the standard test from 93.97\% to 98.00\% for BERT and by 3.88 to 4.05 points for the other three encoders, and it moves the template-free weibo block by 13.5 to 16.7 points; almost all of the gain is on records longer than 64 tokens. The encoder rows of Table~\ref{tab:standard} therefore understate encoder accuracy on this corpus, and truncation rather than capacity explains most of the weibo deficit. The external block, whose records are all shorter than 64 tokens, stays within seed variation for BERT (33.81\% against 34.32\%) and does not improve consistently for the other encoders at 128 tokens: ERNIE-3.0 and RoBERTa-wwm fall by 4.0 and 9.0 points on three-seed means, while MacBERT rises by 3.9 points (32.48\% to 36.41\%); the 64-token MacBERT value is a single run, so that change is not tested and the external gap has a different cause.
+
+
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.78\textwidth]{fig_emoticon.pdf}
+\caption{(a) Standard-test accuracy when bracketed tokens are available. The token-only classifier uses the 452 bracketed-token types present in the training split as binary indicators and no lexical features. (b) Standard-test accuracy after bracketed tokens are stripped from all splits.}
+\label{fig:emoticon}
+\end{figure}
+
+\begin{table}[ht]
+\centering
+\caption{BERT-base trained on the same 24,000 posts for one epoch with seeds 42, 7 and 2024 on a single RTX 4060 Laptop GPU; entries are means $\pm$ standard deviations over the three seeds, in percent. The two columns differ only in the maximum token length. The clean irony row uses the 239-record subset described below.}
+\label{tab:tokenlimit}
+\small
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrr}
+\toprule
+Metric & 64 tokens & 128 tokens \\
+\midrule
+Standard test, accuracy & 93.97 $\pm$ 0.26 & 98.00 $\pm$ 0.09 \\
+Standard test, balanced accuracy & 93.97 $\pm$ 0.26 & 98.00 $\pm$ 0.09 \\
+Weibo, no template, accuracy & 81.16 $\pm$ 0.96 & 96.45 $\pm$ 0.15 \\
+Weibo, no template, balanced accuracy & 85.59 $\pm$ 0.48 & 95.58 $\pm$ 0.05 \\
+External, accuracy & 33.81 $\pm$ 3.09 & 34.32 $\pm$ 6.73 \\
+Clean irony, accuracy & 44.91 $\pm$ 7.51 & 43.79 $\pm$ 10.12 \\
+Clean irony, balanced accuracy & 41.34 $\pm$ 4.15 & 41.58 $\pm$ 6.48 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{Cross-domain behaviour}\label{sec:external}
+
+The external irony block is the only part of the evaluation that is not built from weibo sentiment labels and marker filters, and it is the part on which the framework was claimed to generalise. Table~\ref{tab:external} gives the results. The baseline reaches 29.45\% accuracy and 44.29\% balanced accuracy, below the constant positive rule (32.85\% accuracy, 50.00\% balanced accuracy). The immunity model reaches 64.65\% accuracy but 49.49\% balanced accuracy, and it predicts negative for 1,242 of 1,321 posts. The all-negative constant predictor scores 67.15\% on the same block, so the immunity model is 2.50 points below a rule that ignores the input. The 35.20-point accuracy gap between the two learned models is therefore not a gap between two working classifiers: the baseline predicts positive for 1,258 of 1,321 posts and the immunity model predicts negative for 1,242. BERT reaches 36.34\% accuracy and 32.35\% balanced accuracy in the three-epoch, 64-token configuration reported in Table~\ref{tab:standard}.
+
+On this block a model that never predicts the positive class is hard to beat in accuracy because 67.15\% of the records are negative. Balanced accuracy exposes the collapse: 49.49\% is chance. The earlier claim that the framework generalises to unseen irony does not hold. On the 239 leakage-free irony records the immunity model reaches 84.10\% accuracy and 51.19\% balanced accuracy, against 86.61\% for a constant negative rule, and with 32 positive records a balanced accuracy of 51.19\% is chance. The external block therefore measures prevalence, not irony transfer, and we restrict the external claim to those 239 records.
+
+\begin{table}[t]
+\centering
+\caption{External irony set ($n=1,321$; 887 negative, 434 positive). The BERT row is the three-epoch, 64-token run of Table~\ref{tab:standard} (36.34\%); the one-epoch value in Table~\ref{tab:tokenlimit} is 33.81 $\pm$ 3.09, so the two are not replicates.}
+\label{tab:external}
+\small
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrr}
+\toprule
+Model & Accuracy & Balanced acc. & Macro-F1 & Predicted positive \\
+\midrule
+Base, GBDT & 29.45 & 44.29 & 23.41 & 1,258 \\
+Immunity, GBDT & 64.65 & 49.49 & 43.52 & 79 \\
+Base, SVM & 27.71 & 40.28 & 23.72 & 1,189 \\
+Immunity, SVM & 32.10 & 48.26 & 25.09 & 1,291 \\
+BERT-base & 36.34 & 32.35 & 32.87 & n/a \\
+Constant negative & \textbf{67.15} & 50.00 & 40.17 & 0 \\
+Constant positive & 32.85 & 50.00 & 24.73 & 1,321 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The two blocks use different label constructions, so the pooled figures are weighted averages over an arbitrary mixture, not population estimates. With that caveat, aggregating them shows the same pattern (Table~\ref{tab:fullspecial}). On all 5,774 special records the base pipeline reaches 65.99\% accuracy and 76.42\% balanced accuracy, the immunity model 79.46\% and 72.20\%, and the all-negative rule 80.98\% and chance. The immunity model beats the base pipeline in raw accuracy only by turning most of the subset into predicted negatives, and it loses to the constant rule on accuracy and to the base pipeline on balanced accuracy.
+
+
+
+The pooled external block cannot test a model trained on the external train and validation splits: 1,082 of its 1,321 records would be training records. We therefore evaluate every model on the 239 ironic posts in the external test split, which no model saw during training or validation (Table~\ref{tab:irony}). The constant negative rule reaches 86.61\% accuracy and 50.00\% balanced accuracy. The base pipeline labels all 239 posts positive (13.39\%), and the immunity model labels 10 positive (84.10\%, balanced accuracy 51.19\%); both are below the constant rule on accuracy, and the immunity model is at chance on balanced accuracy. A character n-gram TF-IDF classifier trained only on the external train and validation ironic posts reaches 88.70\% and 59.13\%, and BERT-base fine-tuned on the same rows reaches 91.77\% $\pm$ 2.10 and 73.67\% $\pm$ 6.70 over three seeds (42, 7, 2024). The character/subword DC-BiGRU-CNN reaches 86.75\% $\pm$ 0.48 accuracy and 61.09\% $\pm$ 3.20 balanced accuracy. With character and jieba word channels initialised by skip-gram, the corresponding three-seed means are 89.12\% $\pm$ 0.84 and 68.18\% $\pm$ 1.21. Both variants lie between TF-IDF and BERT on balanced accuracy. For the previously trained baselines, against the immunity model on the same 239 records the paired discordant counts are 14 to 3 in favour of TF-IDF (exact McNemar $p=0.013$) and 24 to 5 in favour of BERT seed 42 ($p<0.001$), and the framework's external accuracy is a prevalence artefact rather than evidence of irony transfer. Table~\ref{tab:ironyarch} adds an external irony-aware baseline we trained for comparison, a dual-channel MacBERT incongruity model. It was selected on the 217 validation posts and then retrained on the 1,082 irony rows; the 239 test records were evaluated once after selection. The five-seed single MacBERT baseline reaches 92.55 $\pm$ 1.23 accuracy, 76.41 $\pm$ 4.10 balanced accuracy and 80.87 $\pm$ 3.77 macro-F1; the five-seed soft vote reaches 94.14, 83.41 and 86.26. BERT-base gives 91.77 $\pm$ 2.10, 73.67 $\pm$ 6.70 and 78.14 $\pm$ 6.95 over its three seeds, and its three-seed majority gives 91.63, 74.03 and 78.42. The single MacBERT baseline is 2.74 points above BERT on balanced accuracy and 2.73 on macro-F1; the five-seed soft vote is higher. The paired McNemar test is not significant (11 versus 6 discordant, $p=0.332$ against BERT seed 42; 12 versus 6, $p=0.238$ against the three-seed majority), and the bootstrap 95\% intervals overlap (ensemble 74.94--91.22; BERT seed 42 66.81--84.29). The positive class has 32 records: positive recall is 54.38 $\pm$ 8.15 for the single baseline and 68.75 for the soft vote. Validation selected subtype-internal augmentation (98.03 balanced accuracy); RoBERTa-wwm (97.41), cross-attention (97.16), focal loss (97.05) and 256 tokens (97.16) did not improve on the 96.80 baseline. The task-A improvement is therefore a point-estimate improvement, not a statistically established one: with 32 positive records the design cannot separate a 2.7-point balanced-accuracy gain from noise ($p=0.332$). We report the dual-channel model as a comparison baseline, do not list it among the contributions of this paper, and do not describe it as evidence that incongruity modelling helps; the task-B fit is a separate irony-presence baseline whose five-seed results are reported with Table~\ref{tab:ironyarch} and in Appendix~\ref{app:major7}.
+
+Published Chinese irony benchmarks are not directly comparable with this subset: Table~\ref{tab:quoted} lists the values reported in the original papers, which we did not reproduce, and the label sets, negative pools and splits differ. Appendix~\ref{app:major7} sets out each benchmark (Ciron, DC-BiGRU-CNN, FGVIrony) against the 239-record subset of Table~\ref{tab:irony}.
+
+
+Transforming one post through TF-IDF and the 300-component SVD takes 188 microseconds and the region statistics add 135; fitting the immunity classifier takes 4.11 seconds on 24,000 posts against 4.02 for the baseline, and encoder training takes 468 to 697 seconds of GPU time. Over five classifier seeds the baseline averages 97.52\% (SD 0.26) on the standard test and 85.30\% (SD 0.22) on the template-free block, and the immunity model 97.73\% (SD 0.10) and 84.56\% (SD 0.47); in four of the five seeds the template-free difference is negative, and the linear SVM is deterministic under these settings. Prompt-template sensitivity is reported in Appendix~\ref{app:extra}: over three zero-shot and three four-shot templates the spread reaches 15.9 points on the external block, larger than the differences between the trained models, so the language model is not used to rank models.
+
+\subsection{The four probes after multiplicity correction}\label{sec:probes}
+
+Table~\ref{tab:probes} collects the four probe tests in one place. Holm correction does not change the reading: the two comparisons that survive are the two that count against the framework, and the two that are neutral or mixed do not. The template block is not entered in this table because its test is at the level of the 18 patterns rather than of individual records; that test is the cluster bootstrap and permutation analysis of Table~\ref{tab:templates}.
+
+\begin{table}[t]
+\centering
+\caption{The four probes, their primary tests and Holm-adjusted $p$-values. Probe 3 is a paired comparison over five classifier seeds; the others are record-level McNemar tests with continuity correction on the stated block. Adjusted values are Holm step-down across the four rows.}
+\label{tab:probes}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrr}
+\toprule
+Probe & Comparison & Test & Raw $p$ & Adjusted $p$ \\
+\midrule
+Template removal & immunity vs base, 4{,}003 records & McNemar & 0.144 & 0.149 \\
+Bracketed tokens stripped & immunity vs base, 4{,}003, retrained & McNemar & $8.0\times10^{-10}$ & $3.2\times10^{-9}$ \\
+Region counts & five counts vs 12 features, 4{,}003 & paired $t(4)$ & 0.074 & 0.149 \\
+External block & immunity vs constant negative, 1{,}321 & McNemar & $3.2\times10^{-4}$ & $9.5\times10^{-4}$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\section{A cue-controlled audit protocol for bio-inspired feature channels}\label{sec:protocol}
+
+Bio-inspired and cognitively motivated feature channels are usually proposed as additions to a learned representation, and their benefit is read off a benchmark. The audit above shows three properties of a benchmark that can produce such a benefit without the channel doing the work: generated records, labels that are readable from a surface cue, and a feature family whose information is already carried by simpler statistics. We state the resulting protocol as seven requirements. They apply to any pipeline that adds an interpretable channel to a lexical or neural representation, and Figure~\ref{fig:pipeline} shows the generic path to which they attach: channels are built, some survive selection, the survivor is what the learner sees, and the evaluation decides whether the surviving channels carry anything the benchmark does not already contain.
+
+\begin{enumerate}[leftmargin=1.5em,itemsep=3pt,topsep=2pt]
+\item \textbf{Name and characterise the corpus.} A reader must be able to determine which platform, period and filtering produced the data, and whether emoticons, hashtags and mentions are retained. This paper reports those statistics for one corpus; the original manuscript did not.
+\item \textbf{Keep generated records out of headline comparisons.} Templates belong in a separate diagnostic block, reported on their own, never pooled with collected data.
+\item \textbf{Test with the cue removed as well as present.} A benchmark that carries bracketed tokens must report a token-free condition, and a token-only classifier is a necessary floor. If the floor is at the ceiling, the benchmark does not measure the intended capability.
+\item \textbf{Do not define subtypes by the cues the model reads.} Subtypes should be annotated for the phenomenon, with an inter-annotator agreement statistic, by annotators who do not see the labels.
+\item \textbf{Include a constant predictor and report balanced accuracy.} On a block that is 67\% negative, a constant rule beats several models in accuracy. Balanced accuracy and confusion counts make the failure visible.
+\item \textbf{Report the model that was actually fitted.} If feature selection removes a channel, the paper must say so and the claims must be restricted to the retained features.
+\item \textbf{Report uncertainty, and define equivalence before claiming absence.} A negative comparison needs a confidence interval and the smallest detectable difference. A non-significant difference bounds the effect size; it does not establish that the effect is zero.
+\end{enumerate}
+
+Table~\ref{tab:protocol} turns the seven requirements into a checklist, with the measurement each one demands and what the audit of this pipeline found at that step.
+
+\begin{table}[t]
+\centering
+\caption{The audit protocol as a checklist. The last column gives the outcome for the pipeline audited here; entries that fail are the ones that made the headline comparison uninformative.}
+\label{tab:protocol}
+\small
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}>{\RaggedRight\arraybackslash}p{3.2cm}>{\RaggedRight\arraybackslash}p{4.3cm}>{\RaggedRight\arraybackslash}p{3.8cm}>{\RaggedRight\arraybackslash}p{4.0cm}}
+\toprule
+Requirement & Measurement & Failure mode & Outcome here \\
+\midrule
+Name and characterise the corpus & platform, period, filtering, cue retention & unidentifiable benchmark & corpus named; 100\% of training and test posts carry a bracketed token \\
+Separate generated records & diagnostic block with its own interval & pooled templates inflate the headline & 450 templates, +74.89 points, cluster CI 54.44 to 92.22 \\
+Test with the cue removed & token-free condition and token-only floor & floor at the ceiling & 98.20 token-only vs 97.70 full; 70.30 and 70.65 after stripping \\
+Annotate the subtypes & reader labels, inter-annotator agreement & subtypes defined by the cue the model reads & $\kappa=0.636$ (irony) and $0.589$ (sentiment) on 220 posts \\
+Include a constant predictor & accuracy and balanced accuracy of the majority rule & skewed block rewards the constant & 85.09 with templates, 83.41 without, 67.15 external \\
+Report the fitted model & channels retained after selection & claimed channel is not in the model & 12 of 17 retained; the four affinities are dropped \\
+Report uncertainty and equivalence & interval, detectable difference, multiplicity & a null result read as equivalence & CI $-1.37$ to $+0.17$; detectable difference 1.10; Holm applied \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\section{Discussion}\label{sec:discussion}
+
+\subsection{Three artefacts}
+
+The re-evaluation identifies three benchmark properties, and they do not contribute equally.
+
+The first is the synthetic block. It is one tenth of the headline evaluation, generated from 18 fixed patterns, and it supplies essentially all of the reported gain: 337 correct predictions over the baseline, a cluster bootstrap interval of 54.4 to 92.2 points for the accuracy difference, and an exact sign-flip permutation $p=0.00012$. The gain is real inside the generated block, but it is a property of 18 skeletons rather than of 450 independent records, and it does not extend to the collected records: without the templates the difference is $-0.60$ points (95\% CI $-1.37$ to $+0.17$), and the design had 80\% power to detect 1.10 points.
+
+The second is the label rule. Every training and standard-test post carries bracketed tokens, a nine-token rule reproduces 98.60\% of the standard-test labels, and bracketed-token indicators alone reach 98.20\% against 97.70\% for the immunity model. The task is therefore close to bracketed-token classification, and the encoder makes the same cue linearly available (Section~\ref{sec:emoticon}). Token removal changes the absolute level but not the sign of the relative difference: after retraining without bracketed tokens the standard-test difference moves from $+0.15$ to $+0.35$ points, and on the template-free block the immunity model remains 4.80 points behind.
+
+The third is marker-defined subtypes. Each weibo subtype is selected by a marker list, so accuracy on these subtypes measures whether a model can detect the marker. The two large gains, on \emph{sarcasm\_neg} and \emph{synthetic\_irony}, come from shifting toward the negative class on blocks that are entirely negative; the marker-defined weibo subtypes move by less than 1.3 points either way, and the external positive block falls by 82.26 points. These subtypes do not supply the advantage.
+
+\subsection{Why the immunity block is inert}
+
+Three properties of the implementation explain the result, and they are independent of the immune metaphor. The escape score is zero on the case it is meant to capture: a post with no negative cue has $n_X=0$, and the negative region is a set of 202 frequent character n-grams that occur in 99.36\% of posts, so that case is a 0.64\% edge case. The kurtosis factor falls from 2.000 at $p=2$ to 0.916 at $p=6$, so $1+|\kappa|$ re-encodes the term count. The memory channel never reaches the classifier: mutual information drops all four affinities, and the raw gate survives only inside $e^{\star}_X=e_Xg_X$. What remains is a set of region statistics, and five plain counts match them to within 0.27 points over five seeds (raw $p=0.074$; Holm-adjusted $p=0.149$). Whether the gate multiplier adds information was tested in Section~\ref{sec:gate_contrast}: $+0.33$ points at $p=0.085$ is inconclusive.
+
+\subsection{Implications for immunity-inspired modelling}
+
+The negative result is specific to one implementation and does not show that immune concepts are useless for text; it shows what a credible test requires. A self/non-self partition must be sparse enough that the absence of non-self material is observable, which a 202-unit region covering 99.36\% of posts is not. A memory channel must be fitted out of fold and must survive feature selection. A tolerance mechanism must vary across documents and must be shown to add information beyond the term it multiplies. Any such model also needs a comparison against plain counts of the same regions, because counts are the natural summary of the same evidence.
+
+\subsection{Limitations}\label{sec:limitations}
+
+The study has eight limitations. First, the subtype labels remain marker-based. Two independent annotators labelled the 220-post sample through a blinded web form, without seeing the subtype or the released label. Agreement is $\kappa=0.636$ (95\% CI 0.521 to 0.74, $n=220$) for the three-way irony decision and $\kappa=0.589$ (0.506 to 0.667) for sentiment; dropping \emph{cannot tell} gives $\kappa=0.92$ ($n=166$) and $\kappa=0.983$ ($n=116$), and on the posts that both annotators judged decidable the values are $\kappa=0.914$ (0.803 to 1.0) and $0.983$. These values measure agreement with the codebook, not whether each subtype is genuinely ironic, and agreement is lowest for the positive-surface groups (sentiment $\kappa=0.28$ for \emph{irony\_pos}; irony $\kappa=0.186$ for \emph{netslang\_pos}). Second, we did not obtain documentation of how the distributed labels were constructed; the nine-token separability is an empirical property of this release and is consistent with, but not proof of, emoticon-derived labelling. Third, the external block carries labels from a third-party dataset that we did not re-annotate and is imbalanced, so it tests transfer rather than irony understanding, and we restrict the external claim to the 239 leakage-free records. Fourth, the token-free condition retrains the pipeline, so it measures performance without bracketed tokens rather than isolating their contribution at fixed parameters. Fifth, all encoder comparisons hold the optimisation settings fixed on one GPU; BERT at 128 tokens raises the template-free block by 15.3 points and leaves the external block unchanged, and MacBERT, RoBERTa-wwm and ERNIE-3.0 gain on both the standard test and the template-free block at the longer limit (Appendix~\ref{app:major7}), but 9.54\% of training posts exceed 128 tokens and are still truncated. Sixth, the analyses were specified after the original review and are exploratory. Holm correction over the four probe tests (Table~\ref{tab:probes}) leaves two significant, the token-stripping and external-set comparisons, and both count against the framework; the template-free comparison (raw $p=0.144$; adjusted $p=0.149$) and the region-count comparison (raw $p=0.074$; adjusted $p=0.149$) do not. We did not vary the polarity threshold $z=1.5$ or the mutual-information cut of 12. Seventh, the 64/128-token comparison and the BERT and DC-BiGRU-CNN rows of Table~\ref{tab:ironyarch} use three seeds, whereas the MacBERT baselines use five, and the encoder rows of Table~\ref{tab:standard} are single runs. Eighth, the language-model baselines span three zero-shot and three four-shot templates but were not tuned and used greedy decoding, which affects the precision of the baseline comparison rather than the template decomposition.
+
+\section{Conclusion}
+
+We re-evaluated an immunity-inspired feature framework for Chinese disguised-sentiment classification. Its headline numbers reproduce from the saved predictions, but the decomposition changes their interpretation. The advantage is located in 450 synthetic template records: they add 337 correct predictions while the remaining 4,003 records contribute $-24$, a difference of $-0.60$ points (95\% CI $-1.37$ to $+0.17$). On those records the framework is 1.18 points above a constant negative predictor, five region counts match the retained block to within 0.27 points over five seeds, and a nine-token rule reproduces 98.60\% of the standard-test labels. On the external set it predicts negative for 1,242 of 1,321 posts and falls 2.50 points below the constant predictor, and on the 239 leakage-free irony records its balanced accuracy is chance. The distinctive channels are absent from the model that was evaluated, and the escape score is zero on the case it was designed to capture. We therefore conclude that the reported advantage is consistent with the template block being its source, and we set out a cue-controlled protocol under which immunity-inspired features, or any other cognitively motivated feature set, can be tested.
+
+\section*{Declarations}
+
+\noindent\textbf{Data availability.}
+The \texttt{weibo\_senti\_100k} corpus is publicly distributed, and the external irony records come from a public Chinese irony dataset. Everything generated in this study is archived: the split files with their row order, the 18 sentence patterns and the 450 generated records, the four marker lists with glosses, the 220-post annotation sample with both returned sheets, the agreement script, all prediction arrays and every re-analysis script. The repository is \url{https://github.com/BruceLeeLotus/immunity-sentiment-features}, and the same files are archived at Zenodo under DOI \texttt{10.5281/zenodo.25110906}. Prediction arrays follow the row order of the corresponding CSV file.
+
+{\raggedright\noindent\textbf{Code availability.}
+The archive contains the pipeline (\texttt{immune\_pipeline.py}); the re-analysis scripts \texttt{reanalysis.py}, \texttt{supplement.py}, \texttt{supplement\_c.py}, \texttt{seeds.py}, \texttt{sensitivity.py}, \texttt{svm\_ext.py} and \texttt{label\_audit.py}; the pattern-level bootstrap and multiplicity analysis in \texttt{neuro\_addendum.py}; the representation probe in \texttt{bert\_cls\_probe.py}; the encoder and irony-specific training scripts \texttt{train\_token\_limit.py}, \texttt{run\_strong\_baselines.py}, \texttt{train\_irony\_model.py}, \texttt{train\_dc\_adaptation.py}, \texttt{train\_dc\_word2vec.py}, \texttt{train\_v2.py}; the prompt-sensitivity script \texttt{run\_llm\_prompt\_sensitivity.py}; the table generator \texttt{make\_tables.py}; and the figure scripts \texttt{make\_figures.py} and \texttt{make\_fig1\_protocol.py}. Tables~\ref{tab:templates}--\ref{tab:protocol} and Figures~1--5 are regenerated from these scripts and the archived prediction arrays. Table~\ref{tab:quoted} quotes values from the original papers and is not reproduced here.\par}
+
+\noindent\textbf{Ethics.}
+The posts analysed here were published on a public microblogging platform and were collected under the platform's terms of use. The analysis files retain no user identifiers, profile information or location data, no attempt was made to identify individuals, and the quoted examples reproduce only the post text. Two volunteer annotators labelled the 220-post sample after giving informed consent; they worked on a blinded form that carried no personal data, they were not paid, and neither the form nor the returned sheets contain identifying information. No further human-subject involvement occurred, and no institutional approval was required for the analysis of public posts under the authors' institutional rules.
+
+\noindent\textbf{Use of generative AI.}
+Generative AI tools were used for two purposes: language editing of author-written drafts (GPT-class chat assistants) and drafting and debugging of analysis code (a DeepSeek-based coding assistant in the Trae environment). No generative model was used to create or impute data, labels or results, and no model output was accepted without checking. Every numerical value in the paper was recomputed from the archived scripts by the authors, who take full responsibility for the content.
+
+
+
+\noindent\textbf{Competing interests.}
+The authors declare no competing interests.
+
+\noindent\textbf{Funding.}
+No funding was received for this work.
+
+
+\appendix
+
+\section{Reproducibility}\label{app:repro}
+
+All re-analysed results are produced by scripts in the revision directory; the base and immunity rows of Table~\ref{tab:standard} are computed from the released saved predictions and its encoder, language-model and one-class rows come from saved runs (the BERT and ERNIE-3.0 encoder values differ from the ones reported in the earlier version, as the table footnote records), while the matched token-limit runs, the 128-token encoder runs, the irony-specific baselines in Appendix~\ref{app:major7} and the feature ablation in Appendix~\ref{app:ablation} were trained in this revision. The six prompt variants were evaluated with greedy decoding. \texttt{reanalysis.py} covers the main comparison, confusion counts, McNemar tests, escape diagnostics and the count ablation; \texttt{supplement.py} covers the token ablation, length and duplicate statistics and cost; \texttt{supplement\_c.py} covers the bracketed-token classifier and truncation position; \texttt{seeds.py} covers the five-seed stability; \texttt{make\_figures.py} draws the figures. The revision adds \texttt{label\_audit.py} (label separability, duplicate and overlap counts), \texttt{sensitivity.py} (deduplicated comparison, paired confidence intervals, minimum detectable difference and AUC intervals) and \texttt{svm\_ext.py} (linear SVM external counts). Scripts locate the data relative to their own directory. Runs used Python 3.11.14, scikit-learn 1.9.1, NumPy 2.4.6, pandas 3.0.6 and SciPy 1.17.1, with seed 42 unless stated; the token-limit runs, the 128-token encoder runs and the language-model runs additionally used PyTorch 2.5.1 and Transformers 4.46.3 on CUDA 12.1 (RTX 4060 Laptop), and the irony-trained BERT used the same PyTorch build on CPU. The DC-BiGRU-CNN adaptation and the dual-channel MacBERT baseline ran on the RTX 4060 Laptop GPU in the same shared environment. Table~\ref{tab:standard} additionally uses the saved encoder and language-model result files. \texttt{pred\_base\_gbdt\_final.npy} and \texttt{pred\_immune\_gbdt\_final.npy} are aligned row by row with \texttt{test\_special.csv}.
+
+{\raggedright
+The mapping from outputs to tables is: Table~\ref{tab:data}, \texttt{reanalysis.py} (split counts); Table~\ref{tab:length} (both panels), \texttt{supplement.py}; Tables~\ref{tab:standard} and~\ref{tab:subtype}, \texttt{reanalysis.py}; Table~\ref{tab:emoticon}, \texttt{supplement.py}; Table~\ref{tab:external}, \texttt{sensitivity.py} and \texttt{svm\_ext.py}; Table~\ref{tab:fullspecial}, \texttt{reanalysis.py}; Table~\ref{tab:seeds}, \texttt{seeds.py}; Table~\ref{tab:escape}, \texttt{reanalysis.py}; Table~\ref{tab:cases}, the saved prediction arrays; Table~\ref{tab:tokenlimit}, \texttt{train\_token\allowbreak\_limit.py}; Table~\ref{tab:encoder128}, \texttt{run\_strong\allowbreak\_baselines.py} (128-token retraining); Table~\ref{tab:irony}, \texttt{train\_irony\allowbreak\_model.py}, \texttt{train\_dc\allowbreak\_adaptation.py}, \texttt{train\_dc\allowbreak\_word2vec.py}, \texttt{run\_llm\allowbreak\_prompt\allowbreak\_sensitivity.py} and \texttt{make\_tables.py}; Table~\ref{tab:ironyarch}, \texttt{train\_v2.py} (search on 865/217, final retraining on 1,082, five seeds); Table~\ref{tab:ablation}, \texttt{m4\_feature\allowbreak\_ablation.py} (leave-one-out over the 12 retained features, GBDT and linear SVM, five seeds); Table~\ref{tab:quoted}, quoted values from the original papers (not reproduced); Figure~1, \texttt{make\_fig1\_architecture.py}; Figures 2--6, \texttt{make\_figures.py}, which draws the values recorded in the JSON outputs. The duplicate and overlap counts in Section~\ref{sec:data} are produced by \texttt{supplement.py} and \texttt{label\_audit.py}.\par}
+
+\subsection{Annotation materials}\label{app:annotation}
+
+The annotation package (archived with the data) contains the stratified sample, blinded web forms, one-page instruction, codebook and $\kappa$ script described in Section~\ref{sec:limitations}; both returned sheets passed the row, order and text-integrity checks. Agreement over the 220 posts is $\kappa=0.636$ for irony and $\kappa=0.589$ for sentiment; on the 116 posts that both annotators judged decidable on both fields, $\kappa=0.914$ and $0.983$. Per subtype (irony $\kappa$ / sentiment $\kappa$, $n=40$; $n=20$ for synthetic controls): \emph{irony} 0.446/0.619, \emph{irony\_pos} 0.505/0.28, \emph{netslang} 0.809/0.692, \emph{netslang\_pos} 0.186/0.374, \emph{pos\_surface} 0.424/0.446, \emph{synthetic\_irony} 0.487/1.0.
+
+\section{Escape-score distribution}\label{app:dist}
+
+Table~\ref{tab:escape} gives the distribution of region-term counts and the mean absolute kurtosis by count, computed on the special subset.
+
+
+
+\section{Trigger lexicon}\label{app:lexicon}
+
+The lists below are the complete marker sets used by the released code to assign the six weibo subtypes. The glosses are ours.
+
+\begin{description}[leftmargin=0pt,itemsep=4pt,topsep=2pt]
+\item[Irony markers (18).] \zh{\texttt{[微笑]}}{smile}, \zh{\texttt{[呵呵]}}{hehe}, \texttt{[doge]}, \zh{\texttt{[哼]}}{hmph}, \zh{\texttt{[白眼]}}{eye-roll}, \zh{\texttt{[挖鼻]}}{nose-picking}, \zh{\texttt{[允悲]}}{smiling through tears}, \zh{呵呵}{hehe}, \zh{真是谢谢}{thanks a lot}, \zh{真有你的}{you are really something}, \zh{也是服了}{I give up}, \zh{就这}{is that all}, \zh{绝了}{unbelievable}, \zh{好家伙}{good heavens}, \zh{我谢谢你}{thanks, I guess}, \zh{真棒呢}{so great}, \zh{真贴心}{so thoughtful}, \zh{可真是}{really is}.
+\item[Internet slang (18).] \zh{蚌埠住了}{can't hold it together}, \zh{绷不住了}{can't hold back}, \zh{离大谱}{outrageous}, \zh{破防}{emotional breakdown}, \zh{麻了}{numb}, \zh{真的会谢}{exasperated thanks}, \zh{无语住了}{speechless}, \zh{醉了}{I am done}, \zh{服了}{I yield}, \zh{吐了}{nauseated}, \zh{裂开}{falling apart}, \texttt{emo}, \zh{下头}{turn-off}, \zh{逆天}{outrageous}, \zh{典中典}{classic of classics}, \zh{孝死}{mockingly filial}, \zh{赢麻了}{winning nonstop}, \zh{急了}{agitated}.
+\item[Surface-positive (15).] \zh{喜欢}{like}, \zh{厉害}{awesome}, \zh{优秀}{excellent}, \zh{完美}{perfect}, \zh{好看}{good-looking}, \zh{支持}{support}, \zh{点赞}{thumbs up}, \zh{哈哈}{haha}, \zh{\texttt{[哈哈]}}{laughing}, \zh{\texttt{[偷笑]}}{snicker}, \zh{\texttt{[赞]}}{thumbs up}, \zh{真好}{really good}, \zh{太好了}{great}, \zh{牛}{awesome}, \zh{大佬}{big shot}.
+\end{description}
+
+\section{Encoder and irony-specific baselines}\label{app:major7}
+
+\textit{Token limit.} Six runs of bert-base-chinese vary two factors: the maximum token length (64 or 128) and the seed (42, 7 and 2024). All use the 24,000-post training split, one epoch, batch size 32, learning rate $2\times10^{-5}$, weight decay 0.01, linear warm-up over 10\% of the steps and the same GPU (RTX 4060 Laptop, PyTorch 2.5.1+cu121), so the two limits are compared under a fixed compute budget with matched seeds. Table~\ref{tab:tokenlimit} reports the mean and SD over the three seeds; the length-stratified breakdown below uses seed 42 only, because predictions were saved for that run. The three-epoch runs of Table~\ref{tab:standard} are a separate configuration and are not comparable to these rows. Table~\ref{tab:tokenlimit} evaluates both runs on the standard test, on the weibo block without templates, on the pooled external block and on the leakage-free irony subset defined below.
+
+
+
+The longer limit raises standard-test accuracy from 93.97\% to 98.00\% and the template-free weibo block from 81.16\% to 96.45\%, consistently across seeds. The gain is concentrated in the long records: at seed 42, on the 1,342 template-free records of at most 64 tokens accuracy moves from 97.84\% to 99.40\%, whereas on the 2,661 longer records it moves from 71.10\% to 95.11\%, with 24.9\% of them changing from wrong to right. Most of the encoder deficit on this block is therefore truncation, and the 64-token encoder rows of Table~\ref{tab:standard} understate encoder performance on this corpus. The external block and the clean irony subset do not move beyond seed variation (33.81\% $\pm$ 3.09 against 34.32\% $\pm$ 6.73; 44.91\% $\pm$ 7.51 against 43.79\% $\pm$ 10.12), and accuracy on the 450 synthetic templates is 25.11\% $\pm$ 9.41 against 26.74\% $\pm$ 7.56, so truncation explains the weibo deficit and none of the external one.
+
+The one-epoch runs of Table~\ref{tab:tokenlimit} are not replicates of the three-epoch BERT row in Table~\ref{tab:standard}: the standard-test accuracies are 93.97 $\pm$ 0.26 at one epoch and 93.70 at three, and the external values are 33.81 $\pm$ 3.09 and 36.34. The epoch count, not only the token limit, therefore differs between these pairs, and each pair is compared only within its own configuration.
+
+Both token-limit runs used the same device, so the comparison is not confounded by hardware. A CPU replication of the 64-token run (torch 2.5.1+cpu, 24 threads, the one-epoch configuration shared by both columns of Table~\ref{tab:tokenlimit}) gives 93.85\% on the standard test, 81.76\% on the template-free weibo block, 38.46\% on the external block and 51.46\% on the clean irony subset, against 93.75, 80.06, 36.03 and 50.63 for the GPU run at seed 42: within 2.43 points at every column, with differences attributable to floating-point reduction order. The CPU run takes 3,066 s and the GPU run 153 s, a factor of 20. The 128-token condition was run on the GPU only; the device check above bounds the device effect on the 64-token condition.
+
+\textit{BERT learning-rate selection.} We reserved 2,400 of the 24,000 training records for validation, assigning identical texts to the same side of the split. On the remaining 21,600 records, we fine-tuned the full encoder for one epoch at 128 tokens with seed 42, AdamW and a maximum batch size of 32. Peak learning rates of $10^{-5}$, $2\times10^{-5}$ and $4\times10^{-5}$ gave validation balanced accuracies of 98.04\%, 97.96\% and 97.96\%, respectively. The two-record margin on this balanced split determined the selected rate. The three candidate fits and validation passes took 315 s in total; final fitting and prediction averaged 120 s per seed on the same GPU. We refitted on all 24,000 records with seeds 42, 7, 2024, 123 and 999. Mean accuracy (sample SD, percentage points) was 97.84 $\pm$ 0.12 on the standard test, 95.92 $\pm$ 0.60 on template-free weibo and 33.46 $\pm$ 7.04 on the pooled external set. External balanced accuracy was 27.60 $\pm$ 4.29. Excluding exact matches to the training text gave 97.93 $\pm$ 0.12 on 1,992 standard records and 95.97 $\pm$ 0.56 on 3,944 template-free records. The selected rate did not remove the external performance gap.
+
+\textit{Other encoders at 128 tokens.} Table~\ref{tab:encoder128} repeats the token-limit comparison for MacBERT, RoBERTa-wwm and ERNIE-3.0 under the three-epoch recipe of Table~\ref{tab:standard}. All three gain on the standard test (+4.05, +3.90 and +3.88 points by three-seed mean) and on the template-free weibo block (+16.71, +13.79 and +13.51), which reproduces the BERT pattern: most of the encoder deficit on the weibo block is truncation. The external block does not improve. MacBERT moves from 32.48\% to 36.41\% $\pm$ 3.64, ERNIE-3.0 from 47.46\% to 43.45\% $\pm$ 3.89, and RoBERTa-wwm from 42.24\% to 33.21\% $\pm$ 2.54; the 64-token columns are single runs, so none of these shifts is tested against seed variation. Only MacBERT rises (by 3.9 points), but its 64-token baseline is a single run, so this is not evidence of a gain. The 128-token rows use seeds 42, 7 and 2024.
+
+
+
+\textit{External leakage.} The external block pools the train, validation and test splits of the third-party irony data. An irony-specific model trained on the external train and validation splits therefore cannot be tested on the pooled 1,321 records, because 1,082 of them would be training records. Table~\ref{tab:irony} reports the leakage-free subset: the 239 ironic posts in the external test split. All rows are evaluated on the same 239 records, including the two released GBDT prediction arrays.
+
+We adapted the DC-BiGRU-CNN architecture of Dong et al.\ \cite{dong2022irony} to classify sentiment polarity within ironic posts. Character and byte-pair subword channels use 64-dimensional embeddings learned from scratch. Both vocabularies are fitted on the 1,082 training and validation texts. This replaces the original segmented-word channel and pretrained Word2vec inputs. Each channel uses a bidirectional GRU (50 units per direction), parallel convolutions of widths 3, 5 and 7 (150 filters each), channel and spatial attention, and max pooling. The concatenated features pass through dropout (0.5) and a 64--32--2 classifier. Each seed used Adam at 0.001, batch size 50 and the model after 20 epochs. No test labels were used to select epochs, thresholds or hyperparameters.
+
+For a second implementation we restored the character and segmented-word inputs described by Dong et al. We removed punctuation and whitespace, segmented words with jieba, and learned 100-dimensional skip-gram embeddings separately for each channel (context window 10, minimum frequency 3, five passes over the training texts). Embeddings were fine-tuned with the same classifier and fixed 20-epoch recipe. We kept stopwords and used our own PyTorch implementation. Table~\ref{tab:irony} reports both variants on identical rows. Training the word2vec variant and evaluating it took 21 s per seed on average, including embedding preparation.
+
+\textit{Irony presence.} All 239 test posts in Table~\ref{tab:irony} are ironic, so they permit a polarity comparison only. To evaluate recognition, we trained the word2vec variant on all 2,721 posts from the source training and validation splits. Both ironic subtypes map to the positive class and the source's normal subtype maps to the negative class. The official test split contains 239 ironic and 721 non-ironic posts. The model obtained 93.54 $\pm$ 0.28\% accuracy, 89.69 $\pm$ 1.03\% balanced accuracy and 91.05 $\pm$ 0.50\% macro-F1 (three seeds, 46 s per seed). The character n-gram TF-IDF baseline reached 97.19\%, 95.61\% and 96.19\%, respectively; always predicting non-ironic yields 75.10\% accuracy and 50.00\% balanced accuracy. There were no exact training-text matches. Removing the two matches introduced by punctuation and whitespace normalisation gave 89.68\% mean balanced accuracy for the dual-channel model. These results concern discrimination of the supplied subtypes on this dataset. The five-seed fit of the dual-channel MacBERT baseline, which reuses seeds 42, 7 and 2024 and adds seeds 123 and 999, reaches 99.06 $\pm$ 0.07 accuracy, 98.31 $\pm$ 0.17 balanced accuracy and 98.74 $\pm$ 0.10 macro-F1 on the 960-record split (Table~\ref{tab:ironyarch}, panel B), against 97.19/95.61/96.19 for TF-IDF and 93.54 $\pm$ 0.28/89.69 $\pm$ 1.03/91.05 $\pm$ 0.50 for the word2vec DC-BiGRU; these baseline values are from the earlier B-task run and are not repeated in Table~\ref{tab:ironyarch}. Seed 42 predicts 233 positive with 720 true negatives, 1 false positive, 7 false negatives and 232 true positives. Exact training-test overlap is zero; two test texts match after punctuation/whitespace normalization, which does not account for the size of the difference. These values concern the supplied subtypes, not human irony judgments.
+
+
+
+\textit{External irony-aware baseline for Table~\ref{tab:ironyarch}.} The baseline used for Table~\ref{tab:ironyarch} has two independently parameterised \texttt{hfl/chinese-macbert-base} encoders. The literal channel removes bracketed tokens, URLs, mentions, hashtags and other non-Chinese, non-alphanumeric characters, and falls back to the original text if nothing remains; the context channel keeps the original text. From the two pooled vectors $h_{\mathrm{lit}}$ and $h_{\mathrm{ctx}}$, a gate is computed as $g=\sigma(\mathrm{MLP}([h_{\mathrm{lit}},h_{\mathrm{ctx}},|h_{\mathrm{lit}}-h_{\mathrm{ctx}}|,h_{\mathrm{lit}}\odot h_{\mathrm{ctx}},\cos(h_{\mathrm{lit}},h_{\mathrm{ctx}})]))$, and the classifier receives $[h_{\mathrm{ctx}},g\odot h_{\mathrm{lit}},|h_{\mathrm{ctx}}-h_{\mathrm{lit}}|]$. The two encoders are trained jointly with class-weighted cross-entropy, a 128-token limit, batch size 8 with gradient accumulation 2, three epochs, AdamW at $2\times10^{-5}$, weight decay 0.01, a 10\% linear warm-up and fp16. On task A, model and threshold selection used 865 training and 217 validation posts; the selected configuration was retrained on all 1,082 irony posts with the threshold fixed at 0.06, and the 239 test posts were evaluated once. The selected configuration applied subtype-internal replacement, deletion and swapping to training rows only, expanding 1,082 rows to 1,606--1,652 depending on the seed, and the reported mean uses seeds 42, 7, 2024, 123 and 999. Tasks A and B are separate fits with their own two-logit classifier; the baseline has no shared multi-task head. Task B keeps the earlier configuration (2,721 training posts, 960 test posts); its three original seeds were reused and seeds 123 and 999 were added, giving five seeds.
+
+
+
+
+
+\textit{Published Chinese irony benchmarks.} Table~\ref{tab:quoted} lists the values reported in the original papers; we did not reproduce them, and the label sets and splits differ. Ciron \cite{xiang2020ciron} is a five-way benchmark over 8.7K Weibo posts, and its strongest reported system is a Chinese BERT at 60.3\% accuracy and 0.572 weighted F1. DC-BiGRU-CNN \cite{dong2022irony} reports 93.62\% accuracy and 0.9375 F1 on a balanced 2,000-comment set (1,000 ironic comments from the NTU corpus and 1,000 non-ironic Sina Weibo comments), a binary task with a different negative pool. FGVIrony \cite{wen2025fgvirony} contains 6,790 non-ironic posts and 3,462 ironic posts labelled with six subtypes, and its cascaded multi-prompt baseline predicts irony presence and subtype. None of these values can be set against the 239-record subset in Table~\ref{tab:irony}: the first is five-way, the second binary with a different negative pool, and the third distinguishes six irony subtypes in addition to the non-ironic category.
+
+\section{Feature ablation}\label{app:ablation}
+
+Table~\ref{tab:ablation} reports a leave-one-out ablation of the 12 retained immunity features. The mutual-information selection is held fixed at the reported 12 features, so each variant removes one input column and retrains the same learner; the 300-dimensional SVD block is unchanged. The full model reaches 84.56 $\pm$ 0.48 on the 4,003-record template-free block and 97.73 $\pm$ 0.10 on the 2,000-record standard test; the 300-SVD base reaches 85.30 $\pm$ 0.22 and 97.52 $\pm$ 0.26. These are five-seed means; the corresponding single-run values in Section 4.2 are 84.59 and 85.19, and in Table~\ref{tab:standard} 97.70 and 97.55. The largest single-feature drop on the template-free block is 0.48 points when the positive-region variance is removed ($p=0.066$); removing dominance improves accuracy by 0.55 points ($p=0.024$), and removing all 12 features improves it by 0.74 points ($p=0.041$). No single retained feature accounts for the net behaviour of the block, and the block as a whole is slightly below the base on this block. The linear SVM is deterministic, so its five seeds produce identical fits; its full model reaches 80.01 on the template-free block and 79.72 for the base, a 0.29-point difference in favour of the full block, and no single removal changes its accuracy by more than 0.28 points. The two learners therefore disagree in sign, which is consistent with the small, learner-dependent effects reported in Section~\ref{sec:gate_contrast}.
+
+
+
+\section{Additional analyses}\label{app:extra}
+
+The three subsections below expand results that the main text summarises: duplicate, overlap, length, per-subtype and cost statistics in the first, the escape-score diagnostics in the second, and seed variation together with prompt sensitivity in the third.
+
+\subsection{Descriptive statistics: duplicates, overlap, length, subtype and cost}
+
+Exact duplicate analysis finds 54 surplus copies inside the training set (108 rows in duplicate groups) and 377 surplus copies in the weibo block (4,076 distinct texts out of 4,453; 478 rows in duplicate groups); 59 weibo records also appear in the training set, 5 appear in the standard test, and 8 standard-test posts appear in training. Most of the 377 weibo surplus copies come from the synthetic templates: on the 4,003 template-free records, 3,967 texts are distinct, 36 rows are surplus copies, 59 texts overlap training and 5 overlap the standard test. Normalising by removing bracketed tokens before matching raises the overlaps to 90 with training and 36 with the standard test, and 37 text keys then carry conflicting labels. The overlaps are small relative to the set sizes, but they mean that the special and standard evaluations are not strictly disjoint from training. Section~\ref{sec:results} reports the template-free result both with and without these records.
+
+Text length matters for the encoder baselines, all of which were trained with a 64-token limit. The median post length is 53 characters in training, 52 in the standard test and 63 in the special subset. The share of posts longer than 64 characters is 41.72\%, 40.60\% and 49.01\%, and 13 to 21\% exceed 128 characters (Table~\ref{tab:length}). Characters and tokens are different units, so length was also measured with the BERT-base-chinese tokenizer: 37.74\% of training posts and 36.95\% of standard-test posts exceed 64 tokens, and 9.54\% and 10.30\% exceed 128. The clean external subset of Appendix~\ref{app:major7} is short throughout, with a median of 21 tokens and no post above 64, so truncation cannot explain the encoder gap on that set. Appendix~\ref{app:major7} retrains BERT at both limits under an identical budget and reports the effect (Table~\ref{tab:tokenlimit}). Bracketed tokens are unlikely to be the main loss: the median position of the first bracketed token is character 18, and only 11.72\% of training posts have their first bracketed token at position 64 or later.
+
+
+
+
+Table~\ref{tab:subtype} and Figure~\ref{fig:subtype} give accuracy by subtype. The immunity model improves three cells and degrades the rest. It raises \emph{sarcasm\_neg} from 1.01\% to 93.69\% and \emph{synthetic\_irony} from 2.44\% to 77.33\%, and \emph{netslang} from 95.57\% to 96.68\%. It lowers \emph{irony} from 93.47\% to 92.72\%, \emph{pos\_surface} from 63.42\% to 62.58\%, \emph{irony\_pos} from 97.00\% to 96.80\% and \emph{netslang\_pos} from 96.95\% to 95.73\%, and it collapses \emph{sarcasm\_pos} from 87.56\% to 5.30\%.
+
+The two large gains have a common form: a class that the baseline almost always labels positive is relabelled negative. On \emph{sarcasm\_neg} the baseline predicts positive for 878 of 887 records, and the immunity model predicts negative for 831. On the external positive block it predicts positive for only 23 of 434 records. This is the signature of a boundary shift, not of improved discrimination. BERT is low on both cells, with 42.84\% on \emph{sarcasm\_neg} and 18.66\% on \emph{sarcasm\_pos}, which indicates that the external block is difficult for all models rather than easy for one.
+
+
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.55\textwidth]{fig_subtype.pdf}
+\caption{Accuracy by subtype. The external block (bottom two rows) contains both classes; the weibo block contains only the class indicated by its label.}
+\label{fig:subtype}
+\end{figure}
+
+
+Table~\ref{tab:cost} reports measured cost. Transforming one post through TF-IDF and the 300-component SVD takes 188 microseconds; the region statistics add 135 microseconds. Fitting the immunity classifier takes 4.11 seconds on 24,000 posts, against 4.02 seconds for the baseline, and inference on 5,774 posts takes 16 milliseconds against 17. The encoder baselines need 468 to 697 seconds of GPU training for the same task. The immunity features are cheap; their cost is not the reason they fail. These are single measurements: repeating the per-document measurement on the same machine under load gives 211 microseconds for the base transform and 142 for the region statistics, a spread of up to about 12\%, while the ratio between the two stages stays near 0.7.
+
+\subsection{The escape score is degenerate}
+
+Equation~\eqref{eq:escape} makes the escape score zero whenever either region is empty, because $\phi_X=\min(\mu^{(1)}_{\mathcal{P}},\mu^{(1)}_{\mathcal{N}})$ is zero when $p_X=0$ or $n_X=0$. The case that the framework is designed for is a post with positive surface form and no explicit negative cue, that is, $n_X=0$. In this corpus 0.64\% of special records have no negative-region unit, while 13.09\% have no positive-region unit; 12.94\% of all records have $p_X=0$ with $n_X>0$, 0.48\% have $n_X=0$ with $p_X>0$, and 0.16\% have both regions empty, which sums to the 13.58\% for which the escape score is zero. In almost all of those cases it is zero because the positive region is empty, which is the opposite of the intended condition. The negative region contains 202 character n-grams with strongly negative coefficients, and 99.36\% of posts contain at least one of them: 2.81\% contain exactly one, 6.17\% two, 9.56\% three and 67.15\% eight or more. The absence of a negative cue therefore cannot be represented by this construction, because in this corpus it almost never occurs, and when it does the score is forced to zero.
+
+The kurtosis factor does not rescue the score. For a post with two region terms the excess kurtosis is exactly $-2$ after standardisation, and the mean absolute kurtosis falls sharply as the number of present terms grows, from 2.000 at $p=2$ to 0.916 at $p=6$, with 0.919 at $p=7$; values at $p<2$ are undefined and are set to zero by the implementation (Figure~\ref{fig:escape}a, Table~\ref{tab:escape}, Appendix~\ref{app:dist}). The factor $1+|\kappa|$ is therefore close to a decreasing function of the term count, and the product in Equation~\eqref{eq:escape} is a nonlinear re-encoding of $p_X$, $n_X$ and the two mean strengths.
+
+On the contrast the score is meant to serve, irony against ordinary negatives (irony coded as the positive class), its AUC is 0.548 (95\% CI 0.525 to 0.571). The plain count of positive-region terms reaches 0.691 (0.670 to 0.710) and the plain count of negative-region terms 0.684 (0.662 to 0.705). Against ordinary positive posts the escape score falls to 0.428 (0.408 to 0.449), the positive count to 0.191 (0.176 to 0.207) and the negative count reaches 0.947 (0.938 to 0.955). The two groups differ in corpus slice as well as in intended meaning, so these values describe how well the scores separate two evaluation blocks, not how well they detect irony. Within the weibo block, where the slice is fixed, the escape score separates irony from pos\_surface at 0.402 (0.382 to 0.423) and from netslang at 0.519 (0.478 to 0.556). The score is therefore not specific to irony, and the counts mainly track polarity. A single count orders the two blocks better than the escape score, but that ordering is a polarity contrast, not evidence that counts detect irony.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_escape_diag.pdf}
+\caption{(a) Mean absolute kurtosis of the positive region as a function of the number of region terms present. (b) AUC for separating ironic from ordinary negative posts using the escape score, the positive-region count and the negative-region count; the vertical axis starts at 0.45 and the exact values are given in the text.}
+\label{fig:escape}
+\end{figure}
+
+
+\subsection{Seed variation}
+
+The original study reported a single run. The choice of boosted tree versus linear SVM was inherited from the released code; it was not re-selected on the test subset. Table~\ref{tab:seeds} reports five runs with different classifier seeds. The baseline averages 97.52\% (SD 0.26) on the standard test and 85.30\% (SD 0.22) on the template-free weibo records; the immunity model averages 97.73\% (SD 0.10) and 84.56\% (SD 0.47). In four of the five seeds the template-free difference is negative ($-0.60$, $-1.48$, $-0.65$ and $-1.00$ points); the remaining seed is $+0.03$ points, effectively zero. The linear SVM is deterministic under these settings and gives no spread. Table~\ref{tab:external} reports the external block for seed 42 only. Across the five seeds, the baseline averages 26.65\% (SD 1.73) and the immunity model 64.62\% (SD 0.23); the seed-42 baseline value (29.45\%) is the highest of the five, which makes the baseline look stronger than its average and does not favour the immunity model.
+
+
+
+
+The language-model scores vary across prompt templates. Over three zero-shot templates the standard-test accuracy ranges from 82.70\% to 86.35\%, external accuracy from 45.57\% to 61.47\%, and accuracy on the 239 clean irony records from 59.00\% to 75.73\% (balanced accuracy 49.57\% to 56.93\%). Over three four-shot templates the corresponding ranges are 82.00\%--84.00\%, 53.82\%--58.21\% and 67.36\%--70.71\% (balanced accuracy 45.62\%--62.67\%). Every template stays below the all-negative constant rule on external accuracy (67.15\%) and below both irony-trained baselines on the clean subset. The spread across templates, up to 15.9 points on the external block and 16.7 points on the clean subset, is larger than the differences between the trained models, so Table~\ref{tab:irony} reports the language model as a range and we do not use it to rank models. All runs use greedy decoding (temperature 0), six new tokens and a 512-token input limit; the prompts, demonstrations and runtimes are released with the code.
+
+
+\section{Additional tables}\label{app:tables}
+
+Tables~\ref{tab:data}--\ref{tab:ablation} support Sections~\ref{sec:data} and~\ref{sec:results}; they are placed here to keep the main text to six tables.
+
+\begin{table}[t]
+\centering
+\caption{Description of the evaluation sets. Panel A: composition; the synthetic block is generated, not collected. Panel B: text length in characters and the share of posts longer than 64 and 128 characters; character counts are not token counts, and token-level lengths and the 64/128-token retraining are reported in Section~\ref{sec:data} and Table~\ref{tab:tokenlimit}. Panel C: per-document times are averages over 1,000 posts; training and inference times are single measurements on the machine listed in Section~\ref{sec:implementation}.}
+\label{tab:data}\label{tab:length}\label{tab:cost}
+\small
+\textit{Panel A: composition}\\[1pt]
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrl}
+\toprule
+Block & Subtype & $n$ & Positive & Source \\
+\midrule
+\multirow{6}{*}{Weibo} & irony & 1,868 & 0 & marker-filtered \\
+ & pos\_surface & 1,200 & 0 & marker-filtered \\
+ & netslang & 271 & 0 & marker-filtered \\
+ & irony\_pos & 500 & 500 & marker-filtered \\
+ & netslang\_pos & 164 & 164 & marker-filtered \\
+ & synthetic\_irony & 450 & 0 & 18 templates $\times$ 25 \\
+\midrule
+\multirow{2}{*}{External} & sarcasm\_neg & 887 & 0 & external irony set \\
+ & sarcasm\_pos & 434 & 434 & external irony set \\
+\midrule
+\multicolumn{2}{l}{Special subset, total} & 5,774 & 1,098 & \\
+\multicolumn{2}{l}{Special subset, weibo block} & 4,453 & 664 & \\
+\multicolumn{2}{l}{Weibo block without templates} & 4,003 & 664 & \\
+\bottomrule
+\end{tabular*}
+\par\vspace{6pt}
+\textit{Panel B: text length (characters)}\\[1pt]
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrr}
+\toprule
+Set & Mean & Median & 90th pct & Max & $>64$ (\%) & $>128$ (\%) \\
+\midrule
+Training & 65.3 & 53 & 139 & 260 & 41.72 & 13.43 \\
+Standard test & 64.5 & 52 & 139 & 208 & 40.60 & 13.70 \\
+Special subset & 73.3 & 63 & 150 & 222 & 49.01 & 20.82 \\
+\bottomrule
+\end{tabular*}
+\par\vspace{6pt}
+\textit{Panel C: measured cost}\\[1pt]
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrr}
+\toprule
+Model & Stage & Per document & Training & Inference (5,774) \\
+\midrule
+Base & TF-IDF + SVD & 188 $\mu$s & 4.02 s & 17 ms \\
+Immunity & TF-IDF + SVD + statistics & 323 $\mu$s & 4.11 s & 16 ms \\
+BERT-base & fine-tuning & n/a & 696.6 s$^{\dagger}$ & n/a \\
+\bottomrule
+\end{tabular*}
+\par\vspace{2pt}
+\parbox{\textwidth}{\raggedright\footnotesize $^{\dagger}$RTX 4060 Laptop GPU, 64-token limit.}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Standard test set ($n=2,000$, balanced). Immunity rows use the 12 features retained by mutual-information selection, concatenated with the 300 SVD components (312 inputs); the 17-dimensional block is never passed to the classifier as such. Runtimes are training times measured on one machine: the two GBDT and two SVM rows on the CPU, and the four encoder rows on an RTX 4060 Laptop GPU with a 64-token limit and three epochs. The encoder rows are saved 64-token runs; the BERT and ERNIE-3.0 values differ from the runs reported in the earlier version, as the footnote records; single measurements vary with machine state.}
+\label{tab:standard}
+\small
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrr}
+\toprule
+Model & Accuracy & Balanced acc. & Macro-F1 & Train time (s) \\
+\midrule
+Base, TF-IDF+SVD, GBDT & 97.55 & 97.55 & 97.55 & 4.02 \\
+Immunity, 12 selected features, GBDT & 97.70 & 97.70 & 97.70 & 4.11 \\
+Base, linear SVM & 97.30 & 97.30 & 97.30 & 0.82 \\
+Immunity, linear SVM & 97.25 & 97.25 & 97.25 & 1.14 \\
+BERT-base \cite{devlin2019} & 93.70 & 93.70 & 93.70 & 696.6$^{\dagger}$ \\
+MacBERT \cite{cui2020macbert} & 93.55 & 93.55 & 93.55 & 468.8$^{\dagger}$ \\
+RoBERTa-wwm & 93.95 & 93.95 & 93.95 & 467.7$^{\dagger}$ \\
+ERNIE-3.0 & 94.05 & 94.05 & 94.05 & 496.0$^{\dagger}$ \\
+LLM, zero-shot (Qwen2.5-1.5B) & 86.35 & 86.35 & 86.33 & n/a \\
+LLM, four-shot (Qwen2.5-1.5B) & 83.90 & 83.90 & 83.88 & n/a \\
+One-class SVM & 54.55 & 54.55 & 47.00 & 84.5 \\
+Bracketed-token indicators only & \textbf{98.20} & 98.20 & 98.20 & $<0.1$ \\
+\bottomrule
+\end{tabular*}
+\par\vspace{2pt}
+\parbox{\textwidth}{\raggedright\footnotesize $^{\dagger}$GPU training time on an RTX 4060 Laptop GPU, 64-token limit, three epochs, batch 32, learning rate $2\times10^{-5}$. The BERT row reads 93.70\% and 696.6 s, against 93.85\% and 467.9 s in the original saved run; the earlier value and runtime could not be recomputed from the saved artifacts, so the table keeps the saved three-epoch run. The BERT row is slower than the MacBERT and RoBERTa rows at identical settings; all times are single measurements from different runs on the same laptop GPU and vary with machine state, so they are not a model-cost comparison. ERNIE-3.0 reads 94.05 where the earlier run gave 93.85, because the remote implementation differs under the current Transformers version. The two language-model rows are single greedy-decoding runs; repeated runs moved the zero-shot accuracy by at most 0.08 points and the four-shot accuracy by 0.10 points.}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Illustrative records under the three conditions. The cases are selected for illustration, not sampled. In the first column, the number before the slash is the case number and the number after it is the 0-based row index in \texttt{test\_special.csv}; predictions come from the released arrays, which are aligned row by row. Gold labels are 0 for negative and 1 for positive.}
+\label{tab:cases}
+\small
+\setlength{\tabcolsep}{1.8pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}c >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{3.6cm} l l c c c}
+\toprule
+Case/row & Text (Chinese) & English gloss & Subtype & Marker & Gold & Base & Immunity \\
+\midrule
+1/17 & 这水平，不拿个倒数第一都可惜了 & At this level, it would be a shame not to take last place. & synthetic\_irony & generated & 0 & 1 & 0 \\
+2/2{,}858 & 哈哈哈哈//@李小妮:我哪叨逼叨了[怒]// @神气飞天猪 :哈哈哈，真刻毒！ & Hahaha // @LiXiaoni: how am I nagging [angry] // @ShenqiFeitianzhu: hahaha, really vicious! & pos\_surface & 哈哈 & 0 & 0 & 1 \\
+3/1{,}738 & 快来看评论！[抓狂][抓狂]好欢乐啊！[嘻嘻][呵呵][哈哈] & Come and see the comments! [going crazy]$\times$2, so much fun! [giggle][hehe][haha] & irony & [呵呵] & 0 & 1 & 0 \\
+\bottomrule
+\end{tabular*}
+\par\vspace{2pt}
+\parbox{\textwidth}{\raggedright\footnotesize Per-record escape scores were not saved with the released predictions, so they are not reported.}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Accuracy by subtype. Counts in parentheses are correctly classified records. BERT values are accuracies at the same record counts.}
+\label{tab:subtype}
+\small
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrr}
+\toprule
+Subtype & $n$ & Base & Immunity & BERT \\
+\midrule
+irony & 1,868 & \textbf{93.47} (1,746) & 92.72 (1,732) & 84.64 \\
+pos\_surface & 1,200 & \textbf{63.42} (761) & 62.58 (751) & \textbf{71.50} \\
+netslang & 271 & 95.57 (259) & \textbf{96.68} (262) & 91.88 \\
+irony\_pos & 500 & \textbf{97.00} (485) & 96.80 (484) & 91.00 \\
+netslang\_pos & 164 & \textbf{96.95} (159) & 95.73 (157) & 87.20 \\
+synthetic\_irony & 450 & 2.44 (11) & \textbf{77.33} (348) & 39.78 \\
+sarcasm\_neg & 887 & 1.01 (9) & \textbf{93.69} (831) & 42.84 \\
+sarcasm\_pos & 434 & \textbf{87.56} (380) & 5.30 (23) & 18.66 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\caption{Share of special-subset records with a given number of positive-region terms, and the mean absolute kurtosis of the positive region at that count. Kurtosis is undefined for fewer than two terms and the implementation returns zero. The listed counts cover 59.50\% of records; the remaining 40.50\% have $p_X\ge 8$ and are not shown because that bin mixes different counts.}
+\label{tab:escape}
+\small
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrrrr}
+\toprule
+$p_X$ & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 \\
+\midrule
+Share (\%) & 13.09 & 16.42 & 10.24 & 7.40 & 3.83 & 2.68 & 2.46 & 3.38 \\
+Mean $|\kappa_{\mathcal{P}}|$ & 0.000 & 0.000 & 2.000 & 1.500 & 1.145 & 0.942 & 0.916 & 0.919 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Effect of removing bracketed tokens. Records, labels and hyperparameters are unchanged. The external block contains no bracketed tokens, so its column measures retraining on stripped text rather than removing tokens at test time.}
+\label{tab:emoticon}
+\small
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrr}
+\toprule
+Condition & Model & Standard & Weibo (4,003) & External \\
+\midrule
+\multirow{2}{*}{Emoticons kept} & Base & 97.55 & 85.19 & 29.45 \\
+ & Immunity & 97.70 & 84.59 & 64.65 \\
+\midrule
+\multirow{2}{*}{Emoticons removed} & Base & 70.30 & 63.63 & 44.13 \\
+ & Immunity & 70.65 & 58.83 & 44.21 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Full special set ($n=5{,}774$; 4,676 negative, 1,098 positive). The two blocks use different label constructions; the pooled values are weighted averages, not population estimates.}
+\label{tab:fullspecial}
+\small
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrr}
+\toprule
+Model & Accuracy & Balanced acc. & Macro-F1 \\
+\midrule
+Base, GBDT & 65.99 & \textbf{76.42} & 62.49 \\
+Immunity, GBDT & 79.46 & 72.20 & \textbf{69.85} \\
+Constant negative & \textbf{80.98} & 50.00 & 44.75 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Mean and standard deviation over five classifier seeds (42, 7, 2024, 123, 999).}
+\label{tab:seeds}
+\small
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrr}
+\toprule
+Model & Set & Accuracy & SD \\
+\midrule
+Base, GBDT & Standard & 97.52 & 0.26 \\
+Base, GBDT & Weibo, templates removed & \textbf{85.30} & 0.22 \\
+Base, GBDT & External & 26.65 & 1.73 \\
+Immunity, GBDT & Standard & 97.73 & 0.10 \\
+Immunity, GBDT & Weibo, templates removed & 84.56 & 0.47 \\
+Immunity, GBDT & External & 64.62 & 0.23 \\
+Base, SVM & Weibo, templates removed & 79.72 & 0.00 \\
+Immunity, SVM & Weibo, templates removed & 80.01 & 0.00 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\caption{Three-epoch encoder runs at 64 and 128 tokens in percent: standard test, weibo block without the 450 synthetic templates, and pooled external block. The 64-token columns are the saved single-seed runs of Table~\ref{tab:standard}; the 128-token columns are mean $\pm$ standard deviation over seeds 42, 7 and 2024 (batch 32, learning rate $2\times10^{-5}$, RTX 4060 Laptop). Weibo values are computed from the saved per-record predictions. The last column is mean GPU training time at 128 tokens.}
+\label{tab:encoder128}
+\footnotesize
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrrr}
+\toprule
+Encoder & Std 64 & Std 128 & Weibo 64 & Weibo 128 & Ext 64 & Ext 128 & Time (s) \\
+\midrule
+MacBERT & 93.55 & 97.60 $\pm$ 0.26 & 78.54 & 95.25 $\pm$ 2.27 & 32.48 & 36.41 $\pm$ 3.64 & 842.8 \\
+RoBERTa-wwm & 93.95 & 97.85 $\pm$ 0.17 & 82.49 & 96.28 $\pm$ 0.14 & 42.24 & 33.21 $\pm$ 2.54 & 841.2 \\
+ERNIE-3.0 & 94.05 & 97.93 $\pm$ 0.19 & 82.19 & 95.70 $\pm$ 0.54 & 47.46 & 43.45 $\pm$ 3.89 & 895.3 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\caption{Irony-specific baselines on the leakage-free external test subset ($n=239$; 207 negative, 32 positive). The BERT row and both DC-BiGRU-CNN rows give the mean and sample standard deviation over seeds 42, 7 and 2024; the TF-IDF and GBDT rows are single runs. The two language-model rows are ranges over three prompt templates each (Section~\ref{sec:external}); those runs use greedy decoding. No test-split text was used in training.}
+\label{tab:irony}
+\setlength{\tabcolsep}{4.5pt}
+\small
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrr}
+\toprule
+Model & Accuracy & Balanced acc. & Macro-F1 & Predicted positive \\
+\midrule
+Constant negative & 86.61 & 50.00 & 46.41 & 0 \\
+Base GBDT & 13.39 & 50.00 & 11.81 & 239 \\
+Immunity GBDT & 84.10 & 51.19 & 50.40 & 10 \\
+TF-IDF + LR, irony-trained & 88.70 & 59.13 & 62.31 & 7 \\
+BERT-base, irony-trained & 91.77 $\pm$ 2.10 & 73.67 $\pm$ 6.70 & 78.14 $\pm$ 6.95 & 19.00 $\pm$ 3.46 \\
+DC-BiGRU-CNN, char/subword & 86.75 $\pm$ 0.48 & 61.09 $\pm$ 3.20 & 63.38 $\pm$ 3.26 & 16.33 $\pm$ 4.16 \\
+DC-BiGRU-CNN, word2vec & 89.12 $\pm$ 0.84 & 68.18 $\pm$ 1.21 & 71.65 $\pm$ 1.72 & 19.33 $\pm$ 1.15 \\
+LLM, zero-shot (3 prompts) & 59.00--75.73 & 49.57--56.93 & 47.90--55.57 & 46--98 \\
+LLM, four-shot (3 prompts) & 67.36--70.71 & 45.62--62.67 & 45.95--55.08 & 48--82 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{External irony-aware baseline comparison on the two leakage-free external splits. Panel A is self-contained: it repeats every baseline of Table~\ref{tab:irony} on the same 239 posts, with per-class recalls. Panel A: sentiment polarity within ironic posts ($n=239$; 207 negative, 32 positive); the constant, GBDT and TF-IDF rows are single runs (the constant rows are fixed predictors) and reproduce Table~\ref{tab:irony}; BERT and both DC-BiGRU-CNN rows are means and sample SDs over seeds 42, 7 and 2024; the two MacBERT rows use five seeds (42, 7, 2024, 123, 999) and a 0.06 threshold selected on the 217 validation posts, while the other panel-A rows keep their original rules (0.5 for probabilistic models, argmax for the tree). Panel B: irony presence ($n=960$; 239 ironic, 721 normal), five seeds, a post predicted ironic when the softmax probability of the ironic class is at least 0.5 (equivalently argmax over the two logits); seeds 123 and 999 were added in this revision. The two language-model prompt rows of Table~\ref{tab:irony} are omitted as they are prompt ranges. The literal channel removes bracketed tokens, URLs, mentions, hashtags and other non-Chinese, non-alphanumeric characters; the context channel keeps the original text. Recalls are for classes 0 and 1; the panel-A (5-seed soft vote) and panel-B (seed 42) confusion matrices are in \texttt{experiments/M7\_irony\_arch/v2/figures/} and \texttt{experiments/M7\_irony\_arch/figures/}. This is a comparison baseline, not the immunity framework evaluated here.}
+\label{tab:ironyarch}
+\setlength{\tabcolsep}{2.0pt}
+\footnotesize
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrr}
+\toprule
+Task & Baseline & Acc. & Bal. acc. & Macro-F1 & R0 & R1 \\
+\midrule
+\multicolumn{7}{l}{\textit{Panel A: sentiment polarity within ironic posts ($n=239$; 207 negative, 32 positive)}} \\
+A & Constant negative & 86.61 & 50.00 & 46.41 & 100.00 & 0.00 \\
+A & Constant positive & 13.39 & 50.00 & 11.81 & 0.00 & 100.00 \\
+A & Base GBDT & 13.39 & 50.00 & 11.81 & 0.00 & 100.00 \\
+A & Immunity GBDT & 84.10 & 51.19 & 50.40 & 96.14 & 6.25 \\
+A & TF-IDF + LR & 88.70 & 59.13 & 62.31 & 99.52 & 18.75 \\
+A & BERT-base & 91.77 $\pm$ 2.10 & 73.67 $\pm$ 6.70 & 78.14 $\pm$ 6.95 & 98.39 $\pm$ 0.56 & 48.96 $\pm$ 13.01 \\
+A & DC-BiGRU-CNN, char/subword & 86.75 $\pm$ 0.48 & 61.09 $\pm$ 3.20 & 63.38 $\pm$ 3.26 & 96.14 $\pm$ 0.97 & 26.04 $\pm$ 7.22 \\
+A & DC-BiGRU-CNN, word2vec & 89.12 $\pm$ 0.84 & 68.18 $\pm$ 1.21 & 71.65 $\pm$ 1.72 & 96.78 $\pm$ 0.74 & 39.58 $\pm$ 1.80 \\
+A & MacBERT dual, single & 92.55 $\pm$ 1.23 & 76.41 $\pm$ 4.10 & 80.87 $\pm$ 3.77 & 98.45 $\pm$ 0.63 & 54.38 $\pm$ 8.15 \\
+A & MacBERT dual, 5-seed soft vote & 94.14 & 83.41 & 86.26 & 98.07 & 68.75 \\
+\midrule
+\multicolumn{7}{l}{\textit{Panel B: irony presence ($n=960$; 239 ironic, 721 normal)}} \\
+B & Constant normal & 75.10 & 50.00 & 42.89 & 100.00 & 0.00 \\
+B & Constant ironic & 24.90 & 50.00 & 19.93 & 0.00 & 100.00 \\
+B & MacBERT dual & 99.06 $\pm$ 0.07 & 98.31 $\pm$ 0.17 & 98.74 $\pm$ 0.10 & 99.81 $\pm$ 0.08 & 96.82 $\pm$ 0.37 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\caption{Published results on Chinese irony benchmarks, quoted from the original papers and not reproduced in this study. Label sets, negative pools and splits differ from the 239-record binary subset in Table~\ref{tab:irony}, so the values are not directly comparable. Ciron and DC-BiGRU-CNN use their own train/test splits; the FGVIrony row describes the task and dataset size only. ``w'' marks weighted F1.}
+\label{tab:quoted}
+\small
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrr}
+\toprule
+Benchmark & System & Labels & Acc. (\%) & F1 & n \\
+\midrule
+Ciron (2020) & BERT & 5-way & 60.30 & 0.572w & 8,700 \\
+DC-BiGRU-CNN (2022) & DC-BiGRU-CNN & binary & 93.62 & 0.9375 & 2,000 \\
+FGVIrony (2025) & CMP & 6 + non-ironic & n/a & n/a & 10,252 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\caption{Leave-one-out ablation of the 12 retained immunity features. Entries are mean accuracy differences in percentage points relative to the full 12-feature model over seeds 42, 7, 2024, 123 and 999; positive values mean that removing the feature improves accuracy. The GBDT is the main learner. The linear SVM is deterministic, so its five seeds produce identical fits and no standard deviation is reported. The 4,003-record block excludes the 450 synthetic templates; the 2,000-record block is the standard test. The $p$ column is the paired $t$ test over the five seeds for the GBDT on the 4,003-record block. No multiplicity correction is applied.}
+\label{tab:ablation}
+\small
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrr}
+\toprule
+ & \multicolumn{2}{c}{GBDT} & \multicolumn{2}{c}{Linear SVM} & \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Removed feature & 4,003 & 2,000 & 4,003 & 2,000 & $p$ \\
+\midrule
+none (full 12) & 0.00 & 0.00 & 0.00 & 0.00 & -- \\
+all 12 (base) & +0.74 & -0.21 & -0.29 & +0.05 & 0.041 \\
+$\kappa_{\mathcal{P}}$ & +0.25 & -0.17 & +0.18 & +0.05 & 0.290 \\
+$\gamma_{\mathcal{P}}$ & -0.26 & +0.06 & +0.08 & +0.10 & 0.071 \\
+$\sigma^{2}_{\mathcal{P}}$ & -0.48 & -0.13 & -0.04 & 0.00 & 0.066 \\
+$\delta_X$ & +0.55 & -0.07 & 0.00 & 0.00 & 0.024 \\
+$\kappa_{\mathcal{N}}$ & -0.05 & -0.15 & -0.17 & +0.15 & 0.718 \\
+$\phi_X$ & +0.04 & +0.02 & -0.02 & 0.00 & 0.828 \\
+$\gamma_{\mathcal{N}}$ & +0.07 & +0.04 & 0.00 & +0.10 & 0.749 \\
+$\mu_{\mathcal{P}}$ & -0.27 & -0.14 & 0.00 & 0.00 & 0.383 \\
+$e_X$ & -0.22 & -0.04 & +0.08 & 0.00 & 0.368 \\
+$e^{\star}_X$ & -0.33 & -0.03 & +0.03 & +0.05 & 0.085 \\
+$\mu_{\mathcal{N}}$ & -0.09 & -0.08 & +0.03 & 0.00 & 0.691 \\
+$\sigma^{2}_{\mathcal{N}}$ & -0.32 & -0.11 & +0.28 & 0.00 & 0.121 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{thebibliography}{99}
+\raggedright
+\setlength{\parskip}{1pt}
+
+\bibitem{riloff2013} E. Riloff, A. Qadir, P. Surve, L. De Silva, N. Gilbert, R. Huang. Sarcasm as contrast between a positive sentiment and negative situation. In: Proc. EMNLP 2013, pp. 704--714. DOI 10.18653/v1/d13-1066.
+
+\bibitem{chen2024} W. Chen, F. Lin, G. Li, B. Liu. A survey of automatic sarcasm detection: fundamental theories, formulation, datasets, detection methods, and opportunities. Neurocomputing 578 (2024) 127428. DOI 10.1016/j.neucom.2024.127428.
+
+\bibitem{mccoy2019} R. T. McCoy, E. Pavlick, T. Linzen. Right for the wrong reasons: diagnosing syntactic heuristics in natural language inference. In: Proc. ACL 2019, pp. 3428--3443. DOI 10.18653/v1/P19-1334.
+
+\bibitem{geirhos2020} R. Geirhos, J.-H. Jacobsen, C. Michaelis, R. Zemel, W. Brendel, M. Bethge, F. A. Wichmann. Shortcut learning in deep neural networks. Nature Machine Intelligence 2 (11) (2020) 665--673. DOI 10.1038/s42256-020-00257-z.
+
+\bibitem{decastro2002} L. N. de Castro, J. Timmis. Artificial Immune Systems: A New Computational Intelligence Approach. Springer, London, 2002.
+
+\bibitem{dasgupta2006} D. Dasgupta. Advances in artificial immune systems. IEEE Computational Intelligence Magazine 1 (4) (2006) 40--49. DOI 10.1109/mci.2006.329705.
+
+\bibitem{decastrozuben2002} L. N. de Castro, F. J. Von Zuben. Learning and optimization using the clonal selection principle. IEEE Transactions on Evolutionary Computation 6 (3) (2002) 239--251. DOI 10.1109/tevc.2002.1011539.
+
+\bibitem{wang2020aisfs} Y. Wang, T. Li. Local feature selection based on artificial immune system for classification. Applied Soft Computing 87 (2020) 105989. DOI 10.1016/j.asoc.2019.105989.
+
+\bibitem{limon2021dca} D. Limon-Cantu, V. Alarcon-Aquino. Multiresolution dendritic cell algorithm for network anomaly detection. PeerJ Computer Science 7 (2021) e749. DOI 10.7717/peerj-cs.749.
+
+\bibitem{bejoy2022cyberimmune} B. J. Bejoy, G. Raju, D. Swain, B. Acharya, Y.-C. Hu. A generic cyber immune framework for anomaly detection using artificial immune systems. Applied Soft Computing 130 (2022) 109680. DOI 10.1016/j.asoc.2022.109680.
+
+\bibitem{rodriguez2023} M. Rodr\'iguez-Ib\'a\~nez, A. Cas\'anez-Ventura, F. Castej\'on-Mateos, P.-M. Cuenca-Jim\'enez. A review on sentiment analysis from social media platforms. Expert Systems with Applications 223 (2023) 119862. DOI 10.1016/j.eswa.2023.119862.
+
+\bibitem{wankhade2022} M. Wankhade, A. Rao, C. Kulkarni. A survey on sentiment analysis methods, applications and challenges. Artificial Intelligence Review 55 (7) (2022) 5731--5780. DOI 10.1007/s10462-022-10144-1.
+
+\bibitem{acheampong2021} F. A. Acheampong, H. Nunoo-Mensah, W. Chen. Transformer models for text-based emotion detection: a review of BERT-based approaches. Artificial Intelligence Review 54 (8) (2021) 5789--5829. DOI 10.1007/s10462-021-09958-2.
+
+\bibitem{gupta2024} S. Gupta, R. Ranjan, S. N. Singh. Comprehensive study on sentiment analysis: from rule-based to modern LLM based system. arXiv:2409.09989, 2024.
+
+\bibitem{dong2022irony} Y. Dong, Y. Zhang, J. Li. DC-BiGRU-CNN algorithm for irony recognition in Chinese social comments. Mathematical Problems in Engineering 2022 (2022) 5909033. DOI 10.1155/2022/5909033.
+
+\bibitem{wen2025fgvirony} Z. Wen, R. Wang, Q. Wang, L. Gui, Y. Long, S. Chen, B. Liang, M. Yang, R. Xu. FGVIrony: a Chinese dataset of fine-grained verbal irony. Information Processing \& Management 62 (5) (2025) 104169. DOI 10.1016/j.ipm.2025.104169.
+
+\bibitem{xiang2020ciron} R. Xiang, X. Gao, Y. Long, A. Li, E. Chersoni, Q. Lu, C.-R. Huang. Ciron: a new benchmark dataset for Chinese irony detection. In: Proc. LREC 2020, pp. 5714--5720.
+
+\bibitem{xue2009distributional} X.-B. Xue, Z.-H. Zhou. Distributional features for text categorization. IEEE Transactions on Knowledge and Data Engineering 21 (3) (2009) 428--442. DOI 10.1109/tkde.2008.166.
+
+\bibitem{sun2023fishermi} L. Sun, Q. Zhang, J. Xu. Multilabel feature selection based on Fisher score with mutual information. Journal of Nanjing University (Natural Sciences) 59 (1) (2023) 55--66. DOI 10.13232/j.cnki.jnju.2023.01.006.
+
+\bibitem{taskiran2025oversample} S. F. Taskiran, B. Turkoglu, E. Kaya, T. Asuroglu. A comprehensive evaluation of oversampling techniques for enhancing text classification performance. Scientific Reports 15 (2025) 21631. DOI 10.1038/s41598-025-05791-7.
+
+\bibitem{ji2022unbalanced} J. Ji. Chinese language literature emotion analysis model based on unbalanced $k$-nearest neighbor classification method. Scientific Programming 2022 (2022) 7781741. DOI 10.1155/2022/7781741.
+
+\bibitem{chen2016} T. Chen, C. Guestrin. XGBoost: a scalable tree boosting system. In: Proc. 22nd ACM SIGKDD, pp. 785--794, 2016. DOI 10.1145/2939672.2939785.
+
+\bibitem{vasy2018} A. Vaswani, N. Shazeer, N. Parmar, J. Uszkoreit, L. Jones, A. N. Gomez, L. Kaiser, I. Polosukhin. Attention is all you need. In: Advances in Neural Information Processing Systems 30, pp. 5998--6008, 2017.
+
+\bibitem{devlin2019} J. Devlin, M.-W. Chang, K. Lee, K. Toutanova. BERT: pre-training of deep bidirectional transformers for language understanding. In: Proc. NAACL-HLT 2019, pp. 4171--4186. DOI 10.18653/v1/N19-1423.
+
+\bibitem{cui2020macbert} Y. Cui, W. Che, T. Liu, B. Qin, S. Wang, G. Hu. Revisiting pre-trained models for Chinese natural language processing. In: Findings of EMNLP 2020, pp. 657--668. DOI 10.18653/v1/2020.findings-emnlp.58.
+
+\bibitem{sun2021chinesebert} Z. Sun, X. Li, X. Sun, Y. Meng, X. Ao, Q. He, F. Wu, J. Li. ChineseBERT: Chinese pretraining enhanced by glyph and pinyin information. In: Proc. ACL-IJCNLP 2021, pp. 2065--2075. DOI 10.18653/v1/2021.acl-long.161.
+
+\bibitem{li2021weibo} H. Li, Y. Ma, Z. Ma, H. Zhu. Weibo text sentiment analysis based on BERT and deep learning. Applied Sciences 11 (22) (2021) 10774. DOI 10.3390/app112210774.
+
+\bibitem{xu2021lexicon} L. Xu, L. Li, Z. Jiang, Z. Sun, X. Wen, J. Shi, R. Sun, X. Qian. A novel emotion lexicon for Chinese emotional expression analysis on Weibo: using grounded theory and semi-automatic methods. IEEE Access 9 (2021) 92757--92768. DOI 10.1109/access.2020.3009292.
+
+\bibitem{quan2023} X. Quan, X. Xie, Y. Liu. Sentiment interpretability analysis on Chinese texts employing multi-task and knowledge base. Frontiers in Artificial Intelligence 6 (2023) 1104064. DOI 10.3389/frai.2023.1104064.
+
+\bibitem{zhang2022} L. Zhang. Design of early warning mechanism of network public opinion using deep learning. In: IEEE 4th Eurasian Conference on IoT, Communication and Engineering (ECICE), 2022. DOI 10.1109/ecice55674.2022.10042820.
+
+\bibitem{ramavath2025lwgbm} B. Ramavath, N. Subash, S. Kadainti. Sentiment analysis using light weight gradient boosting machine based feature selection. Journal of Computer Science 21 (5) (2025) 1049--1058. DOI 10.3844/jcssp.2025.1049.1058.
+
+\bibitem{weibosenti} ChineseNlpCorpus. weibo\_senti\_100k: 119,988 Chinese Weibo posts with binary sentiment labels. https://github.com/SophonPlus/ChineseNlpCorpus, accessed 25 November 2026.
+
+\bibitem{yimeng} YiMeng-SYSU. Chinese logic sentiment dataset (irony subset). https://github.com/YiMeng-SYSU/chinese-logic-sentiment-dataset, accessed 25 November 2026.
+
+\end{thebibliography}
+
+\end{document}
